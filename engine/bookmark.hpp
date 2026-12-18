@@ -23,7 +23,7 @@ struct Bookmark{
  }
 };
 struct Journal{
- static constexpr int edition=8,capacity=384;
+ static constexpr int edition=9,capacity=384;
  int language=0,hidden=0,padStep=0,handStep=0;
  Bookmark recent,manual;
  void attach(char (&out)[capacity])const{

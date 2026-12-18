@@ -96,6 +96,8 @@ struct Travel{
  float time=0,fade=0,speed=0,pace=0,amount=0,walked=0,slew=0;
  float angularSpeed=0,clock=0,fold=0,heading=0,at=0,power=0,torque=0,lastPull=-5,lastGlide=-5,lastCall=-4,step=0,cruise=1,nextMark=0;
  bool centered=false,won=false,light=false,manual=false,paused=false,changed=false,arrival=false;
+ bool scheduled=false,temporary=false,joining=false;
+ float idle=0,joinProgress=0,joinAt=0;
  bool rowing[2]{};float pullAxis[2]{1,1};float felt[2]{-5,-5};
  struct Pull{
     V3 last{};
@@ -170,7 +172,7 @@ struct Travel{
     if(keep&&centered&&!touring()&&!challenge())previous=ring>=0?memory:save();
     porter.stop();mount={};nPeople=0;sailLift=0;ring=-1;mark(id);body=whereTo.p;centered=true;
     kind=whereTo.air?Air:Land;track=-1;won=false;paused=false;light=false;manual=false;
-    at=clock=fold=walked=0;arrival=false;nextMark=time+2.65f;
+    scheduled=temporary=joining=false;idle=0;at=clock=fold=walked=0;arrival=false;nextMark=time+2.65f;
     recenter(whereTo.yaw);start=save();
     if(flying())book.earn(Sky);
     if(book.labels)notice.say(time,2.52f,"%s%s",label(),flying()?byHand()?"　右手中指捏住，上下升降":"　向下看，右摇杆升降":"");
@@ -354,11 +356,11 @@ struct Travel{
     int primary=special>=0?rides[special].site:nearest(origin);
     if((origin-places[primary].center).len()>143)primary=-1;
     go({addZ(origin,current.ship?1.24f:roads.step(origin)+HGT),dir,0,0},primary);
-    kind=current.ship?Boat:OnRoute;manual=free||!current.length();track=special;
+    kind=current.ship?Boat:OnRoute;manual=free||!current.length();scheduled=!manual;track=special;
     cruise=1;heading=dir;fold=kind==Boat?ease((184.f-roads.water[cell(origin)])/22.f):0;
     if(sailing())book.earn(Crossing);
     if(special<0&&current.length()>0)book.earn(Itinerary);
-    notice.say(time,3.6f,byHand()?(sailing()?"中指捏住向后划　·　翻掌上岸":"已出发　·　翻掌可停步"):manual?"推左摇杆，或握住两侧握把向后划":sailing()?"已离岸　·　推左摇杆可接管，按 B 上岸":"已出发　·　按 B 停步");
+    notice.say(time,3.6f,byHand()?(sailing()?"中指捏住向后划　·　翻掌上岸":"已出发　·　翻掌可停步"):manual?"推左摇杆，或握住两侧握把向后划":sailing()?"已离岸　·　A 暂停或继续，B 上岸":"已出发　·　按 B 停步");
     return true;
  }
  bool takeBoat(int index,bool free=false){
@@ -384,7 +386,8 @@ struct Travel{
     return board(port.wet,angle);
  }
  void reverseRoute(){
-    if(!touring()||current.line.n<=1)return;
+    if(!touring()||manual||joining||current.line.n<=1)return;
+    stopApproach();
     Route q;q.copy(current,true);
     at=q.length()-at;current.copy(q);
     heading=current.yaw(at);paused=false;arrival=false;
@@ -409,7 +412,7 @@ struct Travel{
        float stroke=pull[k].sample(in.hand[k].handle.pos,course*pullAxis[k],dt,rowing[k]);
        rowing[k]=true;
        if(stroke<=0)continue;
-       power=lo(1.31f,power+stroke*2.82f);
+       idle=0;power=lo(1.31f,power+stroke*2.82f);
        torque=limit(torque+(k?-1.f:1.f)*pullAxis[k]*stroke*1.12f,-.82f,.82f);
        if(wasDriving)continue;
        // One catch, one pulse. Neither an automatic glide nor continuing
@@ -421,22 +424,34 @@ struct Travel{
        }
     }
  }
- void takeOver(){
+ #include "rejoin.hpp"
+ void takeOver(bool brief=false){
     if(!sailing())return;
+    stopApproach();temporary=brief&&hasCourse();if(arrival)scheduled=false;
     manual=true;paused=false;arrival=false;slew=0;
+    if(temporary){notice.say(time,2,"松开后自动回原路线");return;}
     notice.say(time,2.45f,byHand()?"自己掌舵　·　双手划桨，单手转向":"自己掌舵　·　开册看向船头　·　B 上岸");
  }
- void sail(const Input& in,V2 stick,Response& reply,Sound& sound){
+ void sail(const Input& in,V2 stick,Response& reply,Sound& sound,bool reading=false){
     float dt=in.dt;
-    if(sailing())row(in,reply,sound);
+    if(sailing()&&!reading)row(in,reply,sound);
+    else rowing[0]=rowing[1]=false;
+    if(!reading&&hasCourse()&&(hands[0].hit(JumpKey)||hands[1].hit(JumpKey))){
+       toggleCourse();return;
+    }
     if(!manual&&(stick.mag2()>.025f||power>.06f)){
        if(!sailing()){dismount();return;}
-       takeOver();
+       takeOver(true);
     }
     if(manual&&paused&&(stick.mag2()>.05f||power>.05f))paused=false;
     if(paused){speed=0;setSail(dt);return;}
     clock+=dt;
-    if(manual){
+    if(joining)approach(dt);
+    else if(manual){
+       if(temporary){
+          if(stick.mag2()>.012f)idle=0;
+          else if((idle+=dt)>=1.6f){rejoin();return;}
+       }
        speed=smooth(speed,limit(stick.y*1.64f+power*1.85f,-1.14f,2.19f)*book.pace(),dt,3.24f);
        slew=smooth(slew,limit(stick.x+torque,-1.f,1.f)*46,dt,6.5f);
        power*=expf(-1.45f*dt);torque*=expf(-3.21f*dt);
@@ -539,11 +554,17 @@ struct Travel{
     fade=hi(0.f,fade-in.dt*5.55f);
  }
  float centralHeading()const{return centered?head.f.yaw():0;}
- void tick(const Input& in,Response& out,Sound& sound,bool suspend){
+ void tick(const Input& in,Response& out,Sound& sound,bool suspend,bool reading=false){
     float dt=in.dt;V2 stick=curve(hands[0].stick,byHand()?.115f:.18f),right=curve(hands[1].stick,byHand()?.14f:.19f);
     float last=step;V3 p=body;
     posture(dt,right,out,!suspend&&in.focused);
-    if(!suspend&&in.focused){
+    if(!suspend&&in.focused&&reading){
+       // The page owns both sticks and the trigger. Keep guidance running.
+       angularSpeed=0;
+       if(mounted())drive(dt,{},out,sound,true);
+       else if(touring())sail(in,{},out,sound,true);
+       nearTick();
+    }else if(!suspend&&in.focused){
        // Smooth yaw about the eyes. Returning to centre stops it immediately.
        float axis=right.x;
        if(fabsf(axis)<.015f || fabsf(axis)<fabsf(right.y)*.53f)axis=0;

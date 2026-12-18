@@ -9,7 +9,7 @@ inline void UI::bareTick(const Input& raw){
     if(fresh||lost){
        armed=-1;drag={};pad.grasp=-1;tea.owner=-1;silk.owner=-1;
        if(!v.touring()||v.manual)v.stopMotion();
-       if(v.mount.guiding)v.stopGuide("追踪改变，已停下");
+       if(v.mount.guiding&&!raw.hand[0].tracked&&!raw.hand[1].tracked)v.stopGuide("追踪改变，已停下");
     }
     if(fresh){
        // Neither a fading oar nor the old finger curl belongs to the new device.
@@ -60,6 +60,7 @@ inline bool UI::bareInput(const Input& in,Response& out){
     if(armed>=0){armed=-1;v.notice.until=0;}
     else if(mode==BareGuide)barePractice(7,flip,out);
     else if(mode==TryPad||mode==AssignKey){pad.pair=-1;back();}
+    else if(windowed()&&small)parkWindow();
     else if(open())back();
     else{
        v.notice.until=0;pages=0;show(PalmMenu,false);f.since=v.time;
@@ -125,14 +126,15 @@ inline void UI::barePage(){
        else cell(5,"指路",{Close},Chosen);
        cell(6,"规划路线",{MapMode,3+Surface::style(m.type)});
        cell(7,"下轿",{Stand});
-    }else if(v.mount.guiding){
-       cell(4,"停在这里",{HandChoice,11},Accent);
+    }else if(v.mount.guiding||v.mount.planned()){
+       if(v.mount.guiding)cell(4,"停在这里",{PauseSedan},Accent);
+       else cell(4,"回原路线",{SwitchSedan},Accent);
        cell(5,"看前方",{HandChoice,17});
        cell(6,"换路线",{MapMode,3+Surface::style(v.mount.type)});
        cell(7,v.mount.horse()?"下马":"下轿",{Stand});
     }else if(v.sailing()||v.kind==OnRoute){
-       cell(4,v.paused?"继续":"暂停",{Hold},Chosen,!v.arrival);
-       cell(5,"掉头",{TurnBoat},Plain,!v.manual);
+       cell(4,v.manual&&v.hasCourse()?"回原路线":v.paused?"继续":"暂停",{Hold},Chosen,!v.arrival);
+       cell(5,"掉头",{TurnBoat},Plain,!v.manual&&!v.joining);
        cell(6,"看前方",{HandChoice,17});
        cell(7,v.sailing()?"上岸":"停步",{HandChoice,11},Accent);
     }else if(v.ring>=0||v.sitting()||v.flying()){

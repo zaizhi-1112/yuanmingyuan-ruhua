@@ -1,6 +1,6 @@
 # 圆明园入画
 
-**[下载 PICO 4 Ultra 安装包 · 1.1.5](https://github.com/zaizhi-1112/yuanmingyuan-ruhua/releases/download/v1.1.5/yuanmingyuan-ruhua-1.1.5.apk)**　·　[安装步骤](#安装到-pico-4-ultra)　·　[进园怎么玩](#进园怎么玩)　·　[历史版本](https://github.com/zaizhi-1112/yuanmingyuan-ruhua/releases)
+**[下载 PICO 4 Ultra 安装包 · 1.1.5（构建 8）](https://github.com/zaizhi-1112/yuanmingyuan-ruhua/releases/download/v1.1.5/yuanmingyuan-ruhua-1.1.5.apk)**　·　[安装步骤](#安装到-pico-4-ultra)　·　[进园怎么玩](#进园怎么玩)　·　[历史版本](https://github.com/zaizhi-1112/yuanmingyuan-ruhua/releases)
 
 最近刷到好多圆明园的 3D 复原视频。看着看着，我就想，假如镜头带我走到一座桥上，我能不能先不往前走，在桥上多站一会儿，回头看看刚才那片水？
 
@@ -17,6 +17,17 @@
 | ![用望远镜把湖对面的楼阁放大到十二倍，读清匾额再拉远](media/scope.gif) | ![坐在木船里伸手取桨，抬头看岸边，再把桨收回船舷](media/rowing.gif) |
 
 四段动图都用 1.1.2 的原生程序在电脑上模拟操作、录制。海晏堂这段加快了园中时辰的变化。
+
+## 1.1.5 · 随行小窗
+
+主分支的源码已更新到**构建 9**。上面的公开下载和 [v1.1.5 对应的源码](https://github.com/zaizhi-1112/yuanmingyuan-ruhua/tree/v1.1.5)仍是构建 8。
+
+构建 9 里，船沿着航线走的时候，可以在左边放一幅古画，右边看短片。自动骑马、坐轿时也能这样逛。
+
+- 打开游园册，选图册、地图、短片或设置。点底栏的「＋ 游园册」再开一窗。
+- 用食指和拇指捏住底栏拖动，或用手柄按住扳机拖动。点「全屏」放大，点「小窗」放回身旁。点叉只关这一窗。
+- 「暂停行程」和短片的暂停键分开控制。想继续赶路，点「继续行程」。划船时也可以按右手 A 暂停或继续。
+- 临时接过船桨，停划后小船会尝试接回航线。想一直自己划，选「自己划桨」。偏离路线后可以点「回原路线」。
 
 ## 安装到 PICO 4 Ultra
 
@@ -97,10 +108,10 @@ SHA-256 为 `762f7a2129bd63de823aac91222c3b5ddacec5ce406e2ed1d9d287bb5d2e042d`�
 
 - `JAVA_HOME` 指向 JDK，`BUILD_TOOLS` 指向含 aapt2、zipalign 和 lib/d8.jar 的目录，`ANDROID_JAR` 指向 android.jar。
 - `ANDROID_NDK_HOME` 指向 NDK 根目录或其 LLVM 工具链目录，`OPENXR_INCLUDE` 指向含 openxr/openxr.h 的头文件目录。可用 `CXX` 指定兼容的 clang++。
-- 将本次签名 APK 作为只读资源包，使用 `python3 -B build.py yuanmingyuan-ruhua-1.1.5.apk --compile-only`。脚本会校验整包摘要、316 项资源和 OpenXR 加载器，重新编译 C++ 引擎与 Java 入口，并比对二进制摘要。渲染代码、逻辑和入口都由本仓库源码编译。
+- 将上方下载的 1.1.5 构建 8 签名 APK 作为只读资源包，使用 `python3 -B build.py yuanmingyuan-ruhua-1.1.5.apk --compile-only`。脚本会校验整包摘要、316 项资源和 OpenXR 加载器，重新编译 C++ 引擎与 Java 入口，并比对二进制摘要。渲染代码、逻辑和入口都由本仓库源码编译。
 - 省略 `--compile-only` 会生成 `out/unsigned.apk`。本地完整封装请预留足够磁盘空间。测试重签名请用独立测试设备和自己的测试证书。签名私钥不在仓库中。不同证书不能覆盖正式版本，请勿卸载已有存档的应用。
 
-`release.json` 保存本次可安装版本的 SHA-256 和逐项资源摘要。仓库不包含发布账号、签名材料或真实房间图像。
+`release.json` 记录主分支构建 9 的参考摘要，`asset_base` 记录公开构建 8 的资源包摘要。用构建 8 编译时，构建脚本从 `generated/characters.bin.gz` 读取与新版文字表配套的字图，其余 315 项资源沿用原包。仓库不包含发布账号、签名材料或真实房间图像。
 
 </details>
 

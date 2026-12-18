@@ -1,6 +1,10 @@
 #pragma once
 namespace ru {
 inline void UI::openFilm(int at){
+ if(docked(Watch)){
+    raiseWindow(family(Watch));
+    if(at==0&&!film.local)return;
+ }
  if(!film.show(library.platform,v.head,at,v.book.sound)){
     v.notice.say(v.time,3,"短片没能打开，请回到册中再试");return;
  }
@@ -44,6 +48,14 @@ inline void UI::press(Action key,const Hit& target,int side,Response& reply){
  auto& device=library.platform;
  if(key.op!=Empty)reply.tick(side,.224f,29);
  switch(key.op){
+ case WindowRoute:courseAction();break;
+ case WindowClose:close();break;
+ case WindowPin:parkWindow();break;
+ case WindowSize:
+    if(small){largeWindow();needSync=true;}
+    else parkWindow();
+    break;
+ case WindowMore:moreWindows();break;
  case DragBar:case GoOn:case Empty:break;
  case GuideKeys:
     if(mode==Welcome){
@@ -66,9 +78,9 @@ inline void UI::press(Action key,const Hit& target,int side,Response& reply){
  case GuideStart:case PrevStep:case SkipStep:preference(key,side,reply);break;
  case Open:
     if(n==Saves&&!book.journal.recent.valid())checkpoint(true);
-    if(n==Home)home();
+    if(n==Home){if(windowed()&&mode!=Home)moreWindows();else home();}
     else{
-       if(n==Chart){chart.mode=0;chart.chosen=false;chart.change(0,{});}
+       if(n==Chart&&!docked(Chart)){chart.mode=0;chart.chosen=false;chart.change(0,{});}
        show(Page(n));
        if(n==Portrait)selectCamera(v.ring>=0?0:rememberPhoto);
     }
@@ -236,7 +248,7 @@ inline void UI::press(Action key,const Hit& target,int side,Response& reply){
  case Launch:close();v.takeBoat(n);break;
  case Port:close();v.dockside(v.site);break;
  case TakeOver:v.takeOver();close();break;
- case Hold:v.paused=!v.paused;close();break;
+ case Hold:v.toggleCourse();close();break;
  case TurnBoat:v.reverseRoute();close();break;
  case LandBoat:close();v.dismount();break;
  case FaceFront:close();v.recenter(v.heading);break;
@@ -257,7 +269,10 @@ inline void UI::press(Action key,const Hit& target,int side,Response& reply){
     else if(n<5)book.tempo=n-2;
     else if(n<8)book.angle=n-5;
     else if(n<11)book.quality=n-8;
-    else if(n==11){book.sound=!book.sound;sound.enabled=book.sound;}
+    else if(n==11){
+       book.sound=!book.sound;sound.enabled=book.sound;
+       if(film.active){film.audible=book.sound;film.command(device,film.playing);}
+    }
     else if(n==12)book.buzz=!book.buzz;
     else if(n==13)book.shade=!book.shade;
     else if(n==14)book.labels=!book.labels;
@@ -508,7 +523,12 @@ inline void UI::worldPins(){
 }
 inline void UI::setupPage(){
  page.begin();button[0]=button[1]={};if(v.glass.on){hit[0]=hit[1]={};return;}
- if(open()){showPages();bar();}else worldPins();
+ if(!open()){worldPins();resumeButton();}
+ paintDock();
+ if(open()){
+    if(windowed())paintWindow(-1);
+    else{showPages();bar();}
+ }
  for(int i=0;i<2;i++)hit[i]=aim(i);
 }
 inline void UI::interact(const Input& in,Response& reply){
@@ -542,7 +562,7 @@ inline void UI::interact(const Input& in,Response& reply){
  if(in.reset&&in.focused){
     armed=-1;tea.owner=-1;
     drag={};dialOwner=-1;if(open())centerBoard();
-    if(film.active)film.screen=ahead(v.head,2.08f,3.35f,2.72f,1.53f);
+
  }
  int state=v.checkPlan();
  if(state==-1){chart.pin=v.draft.last();v.notice.say(v.time,2.9f,"这里没有通路，换个位置试试");}
@@ -602,6 +622,24 @@ inline void UI::interact(const Input& in,Response& reply){
  if(pad.inBook&&finishPage(in,reply))return;
  if((in.natural||mode==BareGuide)&&bareInput(in,reply))return;
  if(dialOwner>=0&&dialInput(in,reply))return;
+ if(drag.owner<0&&hit[hand].layer>=0){
+    auto& h=v.hands[hand];auto target=hit[hand];int i=target.layer;
+    // Squeezing an oar or using the middle finger for locomotion may
+    // cross a side window. Select is the deliberate pointing gesture.
+    if(h.hit(Grab)&&!h.hit(Select)&&(v.sailing()||h.bare))return;
+    if(h.hit(Select)||h.hit(First)||(h.hit(Grab)&&!h.bare&&!v.sailing())){
+       if(target.key.op==WindowClose||target.key.op==Close){
+          dismissWindow(i);reply.tick(hand);setupPage();return;
+       }
+       if(target.key.op==WindowRoute||target.key.op==Run||target.key.op==Seek||
+          target.key.op==MakeLarge||target.key.op==Flip||target.key.op==Option||
+          target.key.op==PageOf){
+          press(target.key,target,hand,reply);
+          setupPage();return;
+       }
+       raiseWindow(i);setupPage();
+    }
+ }
  if(boardInput(in,reply))return;
  if(mode==TryPad||pad.pair>=0){
     int remember=hand;if(ctrl>=0)hand=ctrl;
@@ -627,7 +665,7 @@ inline void UI::interact(const Input& in,Response& reply){
     else v.notice.until=0;
     needSync=true;
  }else if(p.hit(MenuKey)){
-    waiting=-1;if(open())close();else home();
+    waiting=-1;if(small)parkWindow();else if(open())close();else home();
  }else if(p.hit(ContextKey)){
     if(v.ring>=0)v.stepInside();
     else if(v.challenge())v.hint();
@@ -654,11 +692,11 @@ inline void UI::interact(const Input& in,Response& reply){
     if(clip.active())press({StopShoot},pick,source,reply);else camera.request(0,v);
  }else if(p.hit(Click)||p.hit(AlignKey)){
     if(open()){
-       if(source==0)close();else centerBoard();
+       if(source==0){if(small)parkWindow();else close();}else centerBoard();
     }else v.recenter(v.mounted()||v.sitting()?v.heading:v.centralHeading());
  }else if(p.hit(Select)){
     pressedAt=v.time;
-    if(hand==0&&in.natural&&p.bare&&!open()&&v.kind==Land&&!v.mounted()&&!v.sitting()&&v.ring<0&&!v.book.jumpOnly&&
+    if(!pick.board&&hand==0&&in.natural&&p.bare&&!open()&&v.kind==Land&&!v.mounted()&&!v.sitting()&&v.ring<0&&!v.book.jumpOnly&&
        (pick.key.op==SetFoot||pick.key.op==Empty||pick.key.op==Blocked)){
        fingers.pendingWalk=true;v.stopMotion();v.notice.say(v.time,.51f,"捏住走　·　松开停");
     }else if(pick.key.op==SetFoot){armed=hand;reply.tick(hand,.16f,27);}
@@ -714,7 +752,7 @@ inline void UI::decorate(){
  if(blocked)return;
  if(waiting>=0){banner("正在展开原环景…",-19,.93f);return;}
  if(v.time<v.notice.until&&mode!=Welcome&&mode!=Watch&&mode!=Inspect&&mode!=Print){
-    float pitch=open()?18.5f:-19.f;
+    float pitch=open()?18.5f:v.onCourse()?-14.f:-19.f;
     banner(v.notice.line,pitch,.95f*sat((v.notice.until-v.time)*4.42f));return;
  }
  if(open())return;

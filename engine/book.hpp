@@ -10,7 +10,7 @@ enum Op{
  Immersive,Leave,EnterWorld,Play,Seek,Run,ShowHere,Look,PageOf,Flip,ToCamera,MakeLarge,Hang,Unhang,
  PickUp,Observe,Piece,OpenLid,RestoreObject,ViewBody,PlayClock,Water,Feed,Launch,Port,TakeOver,Hold,TurnBoat,LandBoat,FaceFront,ChangeRate,
  StartMaze,Clue,EndMaze,Role,TakePhoto,Preview,Option,MapMode,MapZoom,MapMove,MapSelect,MapHere,MapGo,PlanTrip,Undo,Clear,
- FindActor,FollowActor,Catch,SetFoot,TapWater,Blocked,Link,TapObject,Shoot,StopShoot,DragBar,GuideStart,GoOn,PrevStep,SkipStep,SelectKey,Rebind,SwitchOption,ResetKeys,PairWith,LiftSilk,Telescope,TakeRide,CourtRide,Stand,Settle,Endurance,Canvas,HandChoice,TimeSet,DialTime,TimeRate,CarryLamp,GuideKeys,LookRoom,PickLanguage,MuteNotes,EnterGarden,ReadSlot,WriteSlot,DirectSedan,SwitchSedan,PauseSedan
+ FindActor,FollowActor,Catch,SetFoot,TapWater,Blocked,Link,TapObject,Shoot,StopShoot,DragBar,GuideStart,GoOn,PrevStep,SkipStep,SelectKey,Rebind,SwitchOption,ResetKeys,PairWith,LiftSilk,Telescope,TakeRide,CourtRide,Stand,Settle,Endurance,Canvas,HandChoice,TimeSet,DialTime,TimeRate,CarryLamp,GuideKeys,LookRoom,PickLanguage,MuteNotes,EnterGarden,ReadSlot,WriteSlot,DirectSedan,SwitchSedan,PauseSedan,WindowRoute,WindowClose,WindowPin,WindowSize,WindowMore
 };
 struct Action{
  Op op=Empty;int arg=0;
@@ -23,7 +23,7 @@ struct Hit{
  V3 point{};
  const char* hint=nullptr;
  V2 pixel{};
- bool board=false;
+ bool board=false;int layer=-1;
 };
 struct MapState{
  V2 centre{-61,-295},pin{};
@@ -118,11 +118,15 @@ struct UI{
  void enterPark(bool fresh,bool train=false);
  bool open()const{return mode!=Outside;}
  bool standard(Page k)const{return k!=Outside&&k!=Welcome&&k!=BareGuide&&k!=PalmMenu&&k!=Inspect&&k!=Print&&k!=Watch;}
+ #include "windows.hpp"
  void centerBoard(){
+    if(windowed()){
+       rememberBoard=false;largeWindow();return;
+    }
     lastBoard={};rememberBoard=false;
     show(mode,false);
     if(mode==Inspect)tea.step(0,v.head);
-    if(mode==Watch)film.screen=ahead(v.head,2.08f,3.35f,2.72f,1.53f);
+
  }
  void seenLesson(){
     if(!v.book.guided||!v.book.briefed)v.book.dirty=true;
@@ -151,6 +155,13 @@ struct UI{
  void bindNow(int a,int b,Response& reply,int side);
  void show(Page next,bool add=true){
     if(next==Outside){close();return;}
+    if(panels()&&docked(next)&&family(next)!=family(mode)){
+       raiseWindow(family(next));
+       if(next==mode||next==Gallery)return;
+    }
+    bool related=windowed()&&family(next)==family(mode);
+    Window previous=saveWindow();
+    if(windowed()&&mode!=Home&&family(next)>=0&&!related&&add)parkWindow();
     pad.observing=false;if(next!=mode)pad.reference=false;pad.peek=0;
     v.glass.end();
     if(pad.inBook&&next!=Home&&next!=Chart){pad.inBook=false;seenLesson();}
@@ -174,17 +185,30 @@ struct UI{
     if(next==Print){distance=1.73f;slope=-2;width=2.12f;panelH=1090;}
     plane=ahead(v.head,distance,slope,width,width*panelH/panelW);
     if(standard(next)&&rememberBoard)plane=lastBoard;
+    slot=-1;rest={};small=false;
+    if(windowed()){
+       if(related){
+          slot=previous.slot;rest=previous.rest;small=previous.small;
+          if(small)plane=previous.face;
+          if(small)plane.h=plane.w*panelH/panelW;
+          if(rest.w>0)rest.h=rest.w*panelH/panelW;
+       }else if((v.onCourse()||v.sailing()||v.mounted()||companions())&&next!=Home)littleWindow();
+       else if(next==Watch)largeWindow();
+       else if(next==Home&&(v.onCourse()||companions())&&!rememberBoard)plane=ahead(v.head,1.55f,-5,1.12f,.714f);
+    }
     if(next==Chart&&chart.mode&&(v.draft.ship!=(chart.mode==1)))v.draft.clear(chart.mode==1);
     if(next==Outing)candidate=-1;
     if(next==Home)chosen=v.site<0?nearest(v.body.xy()):v.site;
     if(add&&(next==Scenery||next==Catalog||next==Spheres))index=0;
     if(next==Gallery&&add){shelf=0;artSet=0;}
     if(next==Welcome||next==Languages||next==Release)v.notice.until=0;
-    v.stopMotion();needSync=true;
+    if(!v.cruising())v.stopMotion();
+    needSync=true;
  }
  void close(){
     if(frontDoor){if(mode==Languages)back();else enterPark(false);return;}
-    if(film.active)film.close(library.platform);
+    if(mode==Watch)film.close(library.platform);
+    small=false;slot=-1;rest={};
     if(mode==Chart)v.endPlan();
     if(mode==Portrait&&camera.preview&&camera.phase==1)camera.phase=0;
     if(!v.book.briefed){v.book.briefed=true;v.book.dirty=true;}
@@ -203,7 +227,8 @@ struct UI{
  }
  void back(){
     if(open()){
-       if(pages){Page prev=stack[--pages];show(prev,false);}
+       if(windowed()&&!small&&rest.w>0)parkWindow();
+       else if(pages){Page prev=stack[--pages];show(prev,false);}
        else close();
     }else if(hanging>=0)hanging=-1;
     else if(v.ring>=0)v.leave();
@@ -242,8 +267,8 @@ struct UI{
        if(!page.surface.aim(p.aim,at,d))continue;
        V2 pos{at.x*page.w,at.y*page.h};
        if(!rect.hit(pos.x,pos.y))continue;
-       if(!button[i].board||button[i].depth>=d-.01f){
-          button[i]={action,d,p.aim.along(d),nullptr,pos,true};
+       if(!button[i].board||button[i].layer!=painting||button[i].depth>=d-.01f){
+          button[i]={action,d,p.aim.along(d),nullptr,pos,true,painting};
           if(i==hand)hot=true;
        }
     }
@@ -274,7 +299,8 @@ struct UI{
     if(subtitle)page.text(subtitle,614,72,31,skyblue,0,438);
     if(pages||pad.inBook)buttonAt({1072,32,155,78},"返回",{Back},Plain,32);
     else if(mode!=Home)buttonAt({1072,32,155,78},"游园册",{Open,Home},Plain,32);
-    buttonAt({1241,32,155,78},"收起",{Close},Quiet,32);
+    if(windowed()&&mode!=Home&&painting<0)buttonAt({1241,32,155,78},"留在身旁",{WindowPin},Chosen,30);
+    else buttonAt({1241,32,155,78},"收起",{Close},Quiet,32);
     page.rect({43,134,1353,2},border);
  }
  void paging(int current,int total,Action prev,Action next,const char* tip){

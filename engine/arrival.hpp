@@ -147,16 +147,24 @@ inline void UI::arrivalPage(){
  page.text("新手教程  ·  1.1.5",606,70,32,skyblue,0,434);
  languageButton({1062,28,333,84});
  page.text(physical.natural?"左手食指捏住走，转头拐弯，松开停。右手点地传送。":"左摇杆轻推走、推到底跑。右摇杆左右推，持续转身，松开就停。",53,157,34,water,0,1332);
- const char* title[]={"手势走路","自动走","舟马出行"};
+ const char* title[]={"手势走路","自动走","舟马出行","随行小窗"};
  const char* detail[]={
    "左手拇指和食指捏住半秒，转头拐弯，松开停。想传送就用右手食指和拇指点地。",
    "掌心朝自己停一下，点「自动走」。转头拐弯，再翻掌停下。",
-   physical.natural?"选好就从附近出发。骑马时左手中指捏住前推疾驰，翻掌选跳跃。坐轿时食指捏合指路，翻掌选回原路线。":"无需选点。骑马时左摇杆推到底疾驰，按 A 跳跃。坐轿时用扳机点地指路，有路线时按 A 切回自动。"};
- for(int i=0;i<3;i++){
-    float y=209+171.f*i;
-    if(i==2)page.photo({49,y,242,147},library.find("mount0"),18);
-    else{
-       page.rect({49,y,242,147},dusk,18);
+   physical.natural?"选好就从附近出发。骑马时左手中指捏住前推疾驰，翻掌选跳跃。坐轿时食指捏合指路，翻掌选回原路线。":"无需选点。骑马时左摇杆推到底疾驰，按 A 跳跃。坐轿时用扳机点地指路，有路线时按 A 切回自动。",
+   "自动划船、骑马或坐轿时，点「＋ 游园册」另开一窗。拖底栏摆放，点「继续行程」恢复路线。"};
+ for(int i=0;i<4;i++){
+    float y=201+131.f*i;
+    if(i==2)page.photo({49,y,242,116},library.find("mount0"),18);
+    else if(i==3){
+       page.rect({49,y,242,116},dusk,18);
+       page.rect({94,y+14,110,69},skyblue,10);
+       page.rect({132,y+39,118,72},ink,10);
+       page.rect({139,y+45,105,59},cool,8);
+       page.line({175,y+74},{208,y+74},5,water);page.line({191,y+58},{191,y+90},5,water);
+    }else{
+       page.rect({49,y,242,116},dusk,18);
+       y-=20;
        // Draw the pinch and the open palm at the same scale as the menu.
        page.rect({134,y+54,78,72},water,30);
        for(int k=0;k<4;k++){
@@ -166,8 +174,9 @@ inline void UI::arrivalPage(){
        page.line({145,y+103},{105,y+63},17,i?water:gold);
        if(!i){page.line({105,y+63},{139,y+43},17,gold);page.disk(141,y+43,12,snow);}
     }
-    page.text(title[i],322,y+20,35,gold,0,1050);
-    page.paragraph(detail[i],323,y+59,1057,30,3,snow,1.16f);
+    if(i<2)y+=20;
+    page.text(title[i],322,y+19,34,gold,0,1050);
+    page.paragraph(detail[i],323,y+59,1057,28,3,snow,1.08f);
  }
  bool muted=journal.hidden==Journal::edition;
  bool hot=zone({43,729,683,63},{MuteNotes});

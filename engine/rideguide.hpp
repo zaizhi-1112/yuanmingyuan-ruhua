@@ -40,14 +40,13 @@
  void stopGuide(const char* message){
     if(!mount.guiding)return;
     porter.stop();mount.guiding=false;mount.rate=mount.steer=0;
-    if(mount.horse())mount.goal=0;
     feet.run.stop();
     notice.say(time,2.26f,"%s",message);
  }
  // The map planner owns draft; the passenger's planner owns excursion.
  // While it computes we hold still, regardless of stick input.
  bool pointSedan(V2 target,bool returning=false){
-    auto& m=mount;if(!m.sedan()||!network.ensure())return false;
+    auto& m=mount;if((!m.sedan()&&!(returning&&m.horse()))||!network.ensure())return false;
     if((target-body.xy()).len()<(returning?.001f:.02f))return false;
     if(m.guiding)stopGuide("已停下");
     V2 pair[]={body.xy(),target};
@@ -58,7 +57,8 @@
     return true;
  }
  void switchSedan(){
-    auto& m=mount;if(!m.sedan())return;
+    auto& m=mount;if(!m.sedan()&&!(m.horse()&&m.planned()))return;
+    feet.run.stop();m.rate=m.steer=0;
     if(m.diverted&&m.planned()&&(!m.returning||!m.guiding)){
        if((body.xy()-m.anchor).len()>.001f){
           if(!pointSedan(m.anchor,true))stopGuide("换个落点");
@@ -68,7 +68,7 @@
     }
     if(m.guiding){stopGuide("已停下");return;}
     if(!m.planned()&&!m.leg){sedanTip();return;}
-    m.guiding=true;sedanTip();
+    m.guiding=true;if(m.sedan())sedanTip();else notice.say(time,1.8f,"已回到原路线");
  }
  void clop(float d,Sound& sound){
     bool horse=mount.horse();
@@ -87,7 +87,7 @@
        int status=porter.status();if(status==1)return;
        porter.stop();
        if(status!=2||porter.answer.line.n<2||!excursion.copy(porter.answer)){
-          m.returning=false;stopGuide("轿子过不去，点一处开阔的路面");return;
+          m.returning=false;stopGuide(m.horse()?"前方太窄，已停下。可接手或换一条路":"轿子过不去，点一处开阔的路面");return;
        }
        m.leg=1;m.distance=0;
        notice.say(time,1.75f,m.returning?"正在接回原路线":"轿夫正往这里走");

@@ -2,14 +2,14 @@
   "package": "cn.ruhua.garden1786.pico",
   "name": "圆明园入画",
   "version": "1.1.5",
-  "code": 8,
-  "sha256": "762f7a2129bd63de823aac91222c3b5ddacec5ce406e2ed1d9d287bb5d2e042d",
+  "code": 9,
+  "sha256": "d9d44e4740add7d73288297e88107e4afa69b48ec38b5615f8e3b32f9b3b9473",
   "loader": "4793912f0db4be17710e5f6906196fc9d677b438e34f2995d0f11538937b9b06",
-  "engine": "7fa9924c75e65fe8cc81b5d67961624d75c088d2060b1f0b640b995219957944",
+  "engine": "fefdfada7e468b4393c5db800b3a14fd1b969bcb574fd0aaac64b6a5040afab2",
   "dex": "9f6c6184d37319449f8c8dbfdc9ff86edaeb149d84b41d96f393f0744dfe7fe6",
   "assets": {
     "assets/porcelain.bin": "27a1f02b9b81a398c02e69739fc3a709f230df455eb7f0a87d0f95621c94ed12",
-    "assets/characters.bin": "75d6fc33040e54176515abf018c477f2825cf233e7857dbad889f6553c614a63",
+    "assets/characters.bin": "12e1169914057bb8c8526030accc59db0c374925d8eae9d3eca736465f9c2151",
     "assets/film.mp4": "f52fd45f3616b4b8b86d5f36a3579300f32aa0503ce035409aa9f65f4e62952d",
     "assets/field.pcm": "a0fad3caaeb9bf08cdb008cad322f6d542dddc51c350fd46ea64a5226353ac34",
     "assets/garden.bin": "681a5317191500d70f4160f17e2169cab4e8aff10c6cee2cb9886d60972f4323",
@@ -324,5 +324,10 @@
     "assets/evening.pcm": "a389023a1e026507f0cb804007d7b5e45eb9ee2c23017fc855c0ff9133a7a340",
     "assets/paths.bin": "29e21c5efcf94dad2c70c171d77c8a0825db3cb36a1e32719a5b61b4496579d2",
     "assets/art/zenith": "f510dac3536afca65ea108ec511e10ad0ef517c3fba9d11f4f52fb54459ce12e"
+  },
+  "asset_base": {
+    "code": 8,
+    "sha256": "762f7a2129bd63de823aac91222c3b5ddacec5ce406e2ed1d9d287bb5d2e042d",
+    "characters": "75d6fc33040e54176515abf018c477f2825cf233e7857dbad889f6553c614a63"
   }
 }

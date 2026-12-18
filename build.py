@@ -1,7 +1,7 @@
 """Compile the Android / OpenXR client without signing keys or network access."""
 from pathlib import Path
 from subprocess import run
-import argparse, hashlib, json, os, shutil, zipfile
+import argparse, gzip, hashlib, io, json, os, shutil, zipfile
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT/'out'
@@ -66,16 +66,29 @@ def compile_android():
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('package',type=Path,help='Signed 1.1.5 build 8, used as the read-only asset pack')
+    parser.add_argument('package',type=Path,help='Signed 1.1.5 build 8 or 9, used as the read-only asset pack')
     parser.add_argument('--compile-only',action='store_true',help='Validate assets and compile both code layers without duplicating large files')
     args = parser.parse_args()
-    verified(args.package,SDK['sha256'])
+    with args.package.open('rb') as stream:
+        package_hash = digest(stream)
+    base_pack = package_hash == SDK['asset_base']['sha256']
+    if not base_pack and package_hash != SDK['sha256']:
+        raise ValueError('Unexpected APK. Use the signed 1.1.5 asset pack.')
+    # The new window controls use a different glyph table. Ship its matching
+    # texture so a clean checkout still works with the published build 8 APK.
+    atlas_key = 'assets/characters.bin'
+    with gzip.open(ROOT/'generated/characters.bin.gz', 'rb') as stream:
+        atlas = stream.read(2880*2220+1)
+    if hashlib.sha256(atlas).hexdigest() != SDK['assets'][atlas_key]:
+        raise ValueError('Incorrect glyph atlas')
     OUT.mkdir(exist_ok=True)
     with zipfile.ZipFile(args.package) as source:
         assets = SDK['assets']
         if {x for x in source.namelist() if x.startswith('assets/')} != set(assets):
             raise ValueError('Unexpected asset inventory')
         for key, expected in assets.items():
+            if base_pack and key == atlas_key:
+                expected = SDK['asset_base']['characters']
             with source.open(key) as stream:
                 if digest(stream)!=expected:
                     raise ValueError(key)
@@ -97,7 +110,7 @@ def main():
             for key in assets:
                 info = zipfile.ZipInfo(key)
                 info.compress_type = source.getinfo(key).compress_type
-                with source.open(key) as inp, dst.open(info,'w') as target:
+                with (io.BytesIO(atlas) if key == atlas_key else source.open(key)) as inp, dst.open(info,'w') as target:
                     shutil.copyfileobj(inp,target,512*1024)
         unsigned = OUT/'unsigned.apk'
         call(env('BUILD_TOOLS')/'zipalign','-f','-p','4',base,unsigned)

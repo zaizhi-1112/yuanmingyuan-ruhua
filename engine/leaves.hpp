@@ -31,7 +31,7 @@ inline void UI::deck(){
     buttonAt({43,470,234,85},"望远镜",{Telescope},Chosen,33);
     buttonAt({290,470,245,85},"舟马出行",{Open,Outing},Chosen,33);
 
- auto note=v.ring>=0?panoramas[v.ring].hint:v.touring()?"游园册展开时暂停行进。可以停船、改道或靠岸。":
+ auto note=v.ring>=0?panoramas[v.ring].hint:v.onCourse()?"点「＋ 游园册」再开一窗。拖动底栏摆放，点叉单独关闭。":
     v.challenge()?"在两侧花墙之间，找通往石亭的路。":*s.hint?s.hint:*s.heading?s.heading:"走到园中，指向水面、人物或器物。";
  page.paragraph(note,49,584,480,30,2,skyblue,1.27f);
  buttonAt({43,666,234,91},"此处景记",{About,chosen});
@@ -142,10 +142,10 @@ inline void UI::portrait(){
 inline void UI::trip(){
  headerText("泛舟漫步",v.touring()?v.label():"选一段航线，或自行掌舵");
  if(v.touring()){
-    char line[512];phrase(line,sizeof(line),"%s　·　已行 %d 米",v.arrival?"已到终点":v.manual?"自己掌舵":v.paused?"已暂停":"随路线前进",int(v.walked+.5f));
+    char line[512];phrase(line,sizeof(line),"%s　·　已行 %d 米",v.arrival?"已到终点":v.paused?"已暂停":v.joining?"正在接回原路线":v.manual?"自己掌舵":"随路线前进",int(v.walked+.5f));
     page.text(line,44,203,36,gold,0,985);
-    buttonAt({43,256,319,104},v.paused?"继续":"暂停",{Hold},Plain,34,!v.arrival);
-    buttonAt({377,256,318,104},"掉头返回",{TurnBoat},Plain,34,!v.manual);
+    buttonAt({43,256,319,104},v.manual&&v.hasCourse()?"回原路线":v.paused?"继续":"暂停",{Hold},Plain,34,!v.arrival);
+    buttonAt({377,256,318,104},"掉头返回",{TurnBoat},Plain,34,!v.manual&&!v.joining);
     buttonAt({710,256,327,104},v.sailing()?"看向船头":"看向前路",{FaceFront});
     buttonAt({1052,256,344,104},v.sailing()?"就近上岸":"停步漫游",{LandBoat},Accent);
     buttonAt({43,378,319,101},"自己划桨",{TakeOver},Chosen,34,v.sailing());
@@ -156,7 +156,7 @@ inline void UI::trip(){
  }else{
     page.photo({43,168,624,313},siteArt(12),22);
     page.text("坐稳再出发",712,208,40,gold,0,661);
-    page.paragraph(physical.natural?"中指和拇指捏住，向后划桨接管游船。双手一起划能直行，单手划能拐弯。翻开掌心可上岸。":"推左摇杆转舵或接管。握住两侧握把向后划，松开后船会慢慢减速。开册可看向船头，按 B 上岸。",711,287,675,34,4,snow,1.54f);
+    page.paragraph(physical.natural?"中指和拇指捏住，向后划桨接管游船。双手一起划能直行，单手划能拐弯。翻开掌心可上岸。":"推左摇杆或握住侧握向后划，松开后自动回航线。A 暂停或继续，B 上岸。选「自己划桨」可一直手动。",711,287,675,34,4,snow,1.54f);
     page.text("原作的三段航线",45,544,34,skyblue);
  }
  for(int i=0;i<3;i++)buttonAt({43+i*456.f,601,440,116},rides[i].title,{Launch,i},Chosen,36);
@@ -192,7 +192,7 @@ inline void UI::outing(){
  if(v.mounted()){
     auto& m=v.mount;
     buttonAt({44,589,429,112},"规划路线",{MapMode,3+Surface::style(m.type)},Chosen,35);
-    if(m.sedan()&&((m.planned()&&(!m.guiding||(m.diverted&&!m.returning)))||(!m.guiding&&m.leg)))
+    if(((m.planned()&&(!m.guiding||(m.diverted&&!m.returning)))||(!m.guiding&&m.leg)))
        buttonAt({490,589,443,112},m.planned()?"回原路线":"继续",{SwitchSedan},Accent,35);
     else buttonAt({490,589,443,112},"看前方",{HandChoice,17},Plain,35);
     if(m.guiding)buttonAt({950,589,445,112},"停在这里",{PauseSedan},Plain,35);
@@ -293,7 +293,8 @@ inline void UI::showPages(){
     buttonAt({43,957,173,91},"上一幅",{Flip,-1});
     buttonAt({229,957,173,91},"下一幅",{Flip,1});
     buttonAt({415,957,177,91},zoom>1?"全幅":"放大",{MakeLarge});
-    buttonAt({605,957,315,91},"挂在身旁",{Hang,leaf});
+    if(small||v.onCourse()||companions())buttonAt({605,957,315,91},small?"全屏":"小窗",{WindowSize});
+    else buttonAt({605,957,315,91},"挂在身旁",{Hang,leaf});
     if(leaf<68)buttonAt({933,957,463,91},"走进这个机位",{ToCamera,leaf},Accent);
     else if(stillChapter[leaf]>=0){
        buttonAt({933,957,226,91},pages?"回到图册":"返回环景",{Back},Plain);
@@ -338,7 +339,8 @@ inline void UI::showPages(){
        zone({491,3,590,67},{Seek,-1});
     }
     buttonAt({1108,9,175,65},film.ended?"重播":film.playing?"暂停":"继续",{Run},Plain,30);
-    buttonAt({1298,9,141,65},"返回",{Back},Plain,30);
+    if(small&&painting<0)buttonAt({1298,9,141,65},"留在身旁",{WindowPin},Chosen,28);
+    else buttonAt({1298,9,141,65},"返回",{Back},Plain,30);
     if(film.local){
        page.text("已保存在头显的影片目录　·　点进度条选看",34,131,31,skyblue);
        buttonAt({1132,89,306,80},"从头看",{Seek,0},Accent,31);return;
@@ -396,7 +398,7 @@ inline void UI::showPages(){
        const char* topic[]={"点选与传送","走路与转向","双手划船","看清远处","拿起和放回"};
        const char* tip[]={"用右手食指和拇指点地传送。左手捏住走。",
           "拇指和中指捏住，左手前后左右移动，右手左右转身。自动走时，转头就能拐弯。",
-          "捏住中指向后划，单手划转向，双手划直行。翻掌可以暂停、上岸或掉头。",
+          "中指捏住向后划，松开可自动回航线。翻掌可暂停、继续或上岸。",
           "翻掌选望远镜。用右手捏住中指上下移动调倍数，食指捏合拍照，翻掌放下。",
           "点一下拿起，再捏住中指转腕端详。双手捏住，分开放大、合拢缩小。翻掌返回。"};
        for(int i=0;i<5;i++){
@@ -412,7 +414,7 @@ inline void UI::showPages(){
        "前推到底跑，松开停。快速推两次可持续跑，回拨停。A 跳，X 地图，Y 望远镜。",
        "右摇杆向下蹲、向上起身，也可以自己蹲下。转身横移穿过窄处，走近帘子会让开。",
        "扳机指地，见青环后松开落脚。侧握拿物、掀帘、划桨。升空后右摇杆调高度。",
-       "菜单里 A 或 X 确认，B 或 Y 返回。按住下方横条拖动。长按 B 找回设置。"};
+       "点「＋ 游园册」再开一窗。拖动底栏摆放，点叉单独关闭。"};
     for(int i=0;i<5;i++){
        float y=203+i*119.f;page.text(name[i],54,y,37,gold,0,249);
        page.paragraph(info[i],327,y,1040,33,2,snow);

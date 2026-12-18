@@ -115,10 +115,11 @@
     }
     m.vertical=3.54f;out.tick(side,.28f,30);
  }
- void drive(float dt,V2 stick,Response& out,Sound& sound){
+ void drive(float dt,V2 stick,Response& out,Sound& sound,bool reading=false){
     auto& m=mount;auto& r=feet.run;
     bool key=hands[0].hit(SprintKey)||hands[1].hit(SprintKey);
     bool action=hands[0].hit(JumpKey)||hands[1].hit(JumpKey);
+    if(reading)key=action=false;
     if(m.guiding&&!hands[0].tracked&&!hands[1].tracked)stopGuide("追踪中断，已停下");
     if(m.sedan()){
        r.stop();
@@ -135,7 +136,7 @@
        if(stick.len()>.23f||key||r.pace)stopGuide("已接手");
        else{followRoad(dt,out,sound);return;}
     }
-    if(!walkingHand()){m.rate=m.steer=0;r.stop();return;}
+    if(reading||!walkingHand()){m.rate=m.steer=0;r.stop();return;}
     int start=r.advance(hands[0].stick,time,heading,byHand()?0:book.controls.forward,key);
     if(start){out.tick(0,.21f,27);if(start<0)m.rate=0;}
     if(r.brake)stick={};else if(r.pace)stick.y=1;
@@ -155,6 +156,7 @@
           Surface::Ground z;
           if(!surface.grade(roads,m.type,p,dir,z,body.z-m.eyes(),true,m.airborne()?.65f:0))return false;
           m.pitch=smooth(m.pitch,z.pitch,stepTime,9.3f);m.lift=z.lift;
+          if(m.planned()&&!m.diverted){m.anchor=body.xy();m.diverted=true;}
           heading=dir;moveTo(addZ(p,z.ground+m.eyes()));
           float stride=fabsf(length)+fabsf(angle)*D2R*.55f;
           m.phase+=(length<0?-1:1)*stride*2*PI/lo(3.75f,1.54f+fabsf(m.rate)*.295f);

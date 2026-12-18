@@ -3,6 +3,21 @@ namespace ru {
 inline void UI::prepareInput(const Input& src,Input& in){
  bareTick(src);
  physical=src;
+ // A small tool keeps accepting its own controls, but pointing away and
+ // starting to move leaves it beside the visitor without an extra click.
+ if(small&&drag.owner<0&&src.focused&&!src.reset&&!guardSticks){
+    bool walking=false,pointing=false;
+    for(int i=0;i<2;i++){
+       auto& p=src.hand[i];
+       if(!p.tracked)continue;
+       if(p.stick.mag2()>.096f||p.hit(Select)||p.hit(Grab))walking=true;
+       V2 uv;float d;
+       auto ray=v.rig.pose(p.aim);
+       bool near=plane.aim(ray,uv,d,true)&&uv.x>=-.015f&&uv.x<=1.015f&&uv.y>=0&&uv.y<=1+126.f/panelH;
+       if(near||(mode==Watch&&film.screen.aim(ray,uv,d))||hit[i].layer>=0)pointing=true;
+    }
+    if(walking&&!pointing){parkWindow();guardSticks=false;}
+ }
  auto& f=fingers;
  if(f.pendingWalk){
     auto& left=src.hand[0];
@@ -22,7 +37,7 @@ inline void UI::prepareInput(const Input& src,Input& in){
     if(src.hand[0].stick.mag2()<.04f&&src.hand[1].stick.mag2()<.04f)guardSticks=false;
     else in.hand[0].stick=in.hand[1].stick={};
  }
- if(drag.owner>=0||pad.pair>=0||(src.natural&&(silk.owner>=0||v.sailing()||mode==Inspect))){
+ if(drag.owner>=0||pad.pair>=0||(src.natural&&(silk.owner>=0||(v.sailing()&&!open())||mode==Inspect))){
     in.hand[0].stick={};in.hand[1].stick={};
  }
  if(f.walking)in.hand[0].stick={0,.71f};
@@ -34,6 +49,7 @@ inline void UI::prepareInput(const Input& src,Input& in){
  }
 }
 inline void UI::bar(){
+ if(windowed()){windowBar();return;}
  if(mode==Watch||mode==Inspect)return;
  auto obj=plane;
  float k=plane.w/panelW;
@@ -53,7 +69,7 @@ inline void UI::bar(){
  }
 }
 inline bool UI::boardInput(const Input& in,Response& out){
- if(!open()||mode==Watch||mode==Inspect||pad.pair>=0)return false;
+ if(!open()||mode==Inspect||pad.pair>=0)return false;
  bool train=mode==Welcome;
  if(drag.owner>=0){
     int id=drag.owner;hand=id;auto& p=v.hands[id];
@@ -88,7 +104,7 @@ inline bool UI::boardInput(const Input& in,Response& out){
     if(aim.mag2()>.24f&&aim.unit().dot(v.head.f)>-.05f){
        plane={Pose::at(center,aim.yaw(),limit(aim.pitch(),-52.f,46.f)),plane.w,plane.h};
        drag.travel=hi(drag.travel,(plane.pos-drag.before).len());
-       if(standard(mode)){lastBoard=plane;rememberBoard=true;}
+       if(standard(mode)&&!small){lastBoard=plane;rememberBoard=true;}
     }
     setupPage();return true;
  }
