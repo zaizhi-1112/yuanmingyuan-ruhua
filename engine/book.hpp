@@ -10,7 +10,7 @@ enum Op{
  Immersive,Leave,EnterWorld,Play,Seek,Run,ShowHere,Look,PageOf,Flip,ToCamera,MakeLarge,Hang,Unhang,
  PickUp,Observe,Piece,OpenLid,RestoreObject,ViewBody,PlayClock,Water,Feed,Launch,Port,TakeOver,Hold,TurnBoat,LandBoat,FaceFront,ChangeRate,
  StartMaze,Clue,EndMaze,Role,TakePhoto,Preview,Option,MapMode,MapZoom,MapMove,MapSelect,MapHere,MapGo,PlanTrip,Undo,Clear,
- FindActor,FollowActor,Catch,SetFoot,TapWater,Blocked,Link,TapObject,Shoot,StopShoot,DragBar,GuideStart,GoOn,PrevStep,SkipStep,SelectKey,Rebind,SwitchOption,ResetKeys,PairWith,LiftSilk,Telescope,TakeRide,CourtRide,Stand,Settle,Endurance,Canvas,HandChoice,TimeSet,DialTime,TimeRate,CarryLamp,GuideKeys,LookRoom,PickLanguage,MuteNotes,EnterGarden,ReadSlot,WriteSlot
+ FindActor,FollowActor,Catch,SetFoot,TapWater,Blocked,Link,TapObject,Shoot,StopShoot,DragBar,GuideStart,GoOn,PrevStep,SkipStep,SelectKey,Rebind,SwitchOption,ResetKeys,PairWith,LiftSilk,Telescope,TakeRide,CourtRide,Stand,Settle,Endurance,Canvas,HandChoice,TimeSet,DialTime,TimeRate,CarryLamp,GuideKeys,LookRoom,PickLanguage,MuteNotes,EnterGarden,ReadSlot,WriteSlot,DirectSedan,SwitchSedan,PauseSedan
 };
 struct Action{
  Op op=Empty;int arg=0;
@@ -74,7 +74,7 @@ struct UI{
  Travel v;Sound sound;Drapes silk;
  Input physical{};PadTest pad;BoardMove drag;
  struct HandsUI{
-    bool usingHands=false,entered=false,offered=false,needOpen=false,held=false;
+    bool pendingWalk=false,walking=false,usingHands=false,entered=false,offered=false,needOpen=false,held=false;
     int step=0,side=-1;float amount=0,beat=0,since=-10;
     V3 initial{};
  } fingers;
@@ -108,14 +108,14 @@ struct UI{
  V2 offset{};
  V3 mark{};
  char characterName[72]{};
- bool frontDoor=false,enteredPark=false;
+ bool frontDoor=false,enteredPark=false;Bookmark afterPractice{};
  float nextBookmark=0,confirmSlot=-1;
  void arrivalPage();
  void checkpoint(bool flush);
  void languageButton(Rect r);
  Bookmark location()const;
  bool returnTo(Bookmark spot);
- void enterPark(bool fresh);
+ void enterPark(bool fresh,bool train=false);
  bool open()const{return mode!=Outside;}
  bool standard(Page k)const{return k!=Outside&&k!=Welcome&&k!=BareGuide&&k!=PalmMenu&&k!=Inspect&&k!=Print&&k!=Watch;}
  void centerBoard(){
@@ -193,6 +193,9 @@ struct UI{
     pad.observing=pad.inBook=pad.reference=false;pad.peek=0;
     drag={};rememberBoard=false;guardSticks=true;
     dialOwner=-1;tea.shut();pages=0;mode=Outside;hovering={};armed=-1;needSync=true;
+    if(afterPractice.valid()){
+       auto backTo=afterPractice;afterPractice={};returnTo(backTo);
+    }
  }
  void home(){
     if(!v.book.briefed){v.book.briefed=v.book.dirty=true;}

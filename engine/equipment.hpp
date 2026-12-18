@@ -11,20 +11,22 @@ struct Equipment{
         .044f*g*cosf(a*2-.37f)+.026f*sinf(t*1.32f)+m.pitch,lean,.08f*m.steer+.022f*sinf(t*1.086f));
     bones.place(2,base,yaw,p[2]+up*(bounce+p[2].y*m.pitch),
         -.08f-.24f*g+.059f*sinf(t*2.41f),.18f*sinf(t*1.7f)+.129f*g*sinf(a));
+    float tuck=ease(m.rise/.5f),gallop=ease((m.rate-3.6f)/2.45f);
     float trot=sat((fabsf(m.rate)-1.55f)/2.33f);
     for(int j=3;j<15;j+=3){
        // The foot's stance interval shortens with speed. Solve both leg
        // segments against the actual height under each moving hoof.
        float x=p[j].x,y=p[j].y;
        bool front=y>0;
-       float cycle=a+(x>0?0:PI)+(front?0:PI*(.5f+.5f*trot));
+       float cycle=a+(x>0?0:PI*(1-.71f*gallop))+(front?0:PI*(.5f+.5f*trot));
        float q=cycle/(2*PI);q-=floorf(q);
-       float ratio=.63f-.19f*trot,k=sat((q-ratio)/(1-ratio));
+       float ratio=.63f-.19f*trot-.12f*gallop,k=sat((q-ratio)/(1-ratio));
        float drive=q<ratio?1-2*q/ratio:1-2*sq(cosf(k*1.570796f));
        float dy=(.464f+.075f*trot)*drive*g;
        float rise=.5f*(1-cosf(k*PI*2))*g*(.157f+.099f*trot);
        float foot=v.roads.step(base.xy()+V2{x,y+dy}.rot(yaw));
-       float low=limit(foot-base.z,-.27f,.29f)+.17f+rise;
+       dy=mix(dy,front?-.16f:-.28f,tuck);
+       float low=mix(limit(foot-base.z+m.rise,-.27f,.29f)+.17f+rise,front?.5f:.39f,tuck);
        float h=p[j].z-.036f+bounce+y*m.pitch-x*lean;
        float drop=hi(.42f,h-low),dist=sqrtf(sq(dy)+sq(drop)),stretch=hi(1.f,dist/.979f);
        float l1=.538f*stretch,l2=.442f*stretch;
@@ -84,17 +86,17 @@ struct Equipment{
     if(!m.riding())return;
     float g=sat((fabsf(m.rate)+fabsf(m.steer)*.59f)*1.14f);
     frame.equipment.group=m.type;
-    V3 base=addZ(v.body.xy(),v.body.z-m.eyes()+m.lift);
+    V3 base=addZ(v.body.xy(),v.body.z-m.eyes()+m.lift+m.rise);
     frame.equipment.bob=m.horse()?horse(v,frame.equipment,base,g):sedan(v,frame,base,g);
     frame.contact=addZ(base.xy(),v.body.z-m.eyes());frame.direction=v.heading;
-    if(m.horse())for(int i=5;i<15;i+=3){
+    if(m.horse()&&!m.airborne())for(int i=5;i<15;i+=3){
        auto h=frame.equipment.rows[i];frame.foot({h[3],h[7],h[11]-.17f});
     }
  }
  static void visitor(const Travel& v,Frame& f){
     auto& m=v.mount;
     if(v.mounted()){
-       float z=v.body.z-m.eyes()+m.lift+f.equipment.bob+(m.horse()?.777f:.344f);
+       float z=v.body.z-m.eyes()+m.lift+m.rise+f.equipment.bob+(m.horse()?.777f:.344f);
        Costume::wear(f,v.book.role,addZ(v.body.xy(),z),v.heading,m.phase,v.amount,v.head.f.pitch(),false,false,0,0,
           m.horse()?1:2,limit(m.rate*.022f,-.04f,.18f));
     }else if(v.sitting()){

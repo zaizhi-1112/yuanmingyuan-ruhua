@@ -181,13 +181,28 @@ inline void UI::outing(){
     page.text(info,47,480,34,apricot,0,769);
     buttonAt({855,427,541,99},"到正大光明试乘",{CourtRide,candidate},Accent);
  }else{
-    page.text(physical.natural?"左手中指捏住推拉掌方向，翻掌下马或下轿。":"左摇杆掌方向，前推两次加速。按 B 下马或下轿。",49,478,32,skyblue,0,1010);
+    const char* tip=!v.mounted()?"选好就从附近出发，无需先选目的地":v.mount.horse()?
+       (physical.natural?"左手中指捏住前推疾驰　·　翻掌选跳跃":"左摇杆推到底疾驰　·　A 跳跃　·　B 下马"):
+       physical.natural?(v.mount.planned()?"食指捏合指路　·　翻掌切回原路线":"食指捏合指路　·　翻掌下轿"):
+       v.mount.planned()?"扳机指路　·　A 暂停或回原路线　·　B 停轿":"扳机点地指路　·　B 停轿，再按下轿";
+    page.text(tip,49,478,32,skyblue,0,991);
     buttonAt({1070,427,326,99},v.book.unlimited?"无限体力":"正常体力",{Endurance},v.book.unlimited?Chosen:Plain,34);
  }
  page.rect({45,555,1350,2},border,1);
+ if(v.mounted()){
+    auto& m=v.mount;
+    buttonAt({44,589,429,112},"规划路线",{MapMode,3+Surface::style(m.type)},Chosen,35);
+    if(m.sedan()&&((m.planned()&&(!m.guiding||(m.diverted&&!m.returning)))||(!m.guiding&&m.leg)))
+       buttonAt({490,589,443,112},m.planned()?"回原路线":"继续",{SwitchSedan},Accent,35);
+    else buttonAt({490,589,443,112},"看前方",{HandChoice,17},Plain,35);
+    if(m.guiding)buttonAt({950,589,445,112},"停在这里",{PauseSedan},Plain,35);
+    else if(m.horse())buttonAt({950,589,445,112},"跳一下",{HandChoice,12},Plain,35);
+    else buttonAt({950,589,445,112},"指路",{Close},Plain,35);
+ }else{
  buttonAt({44,589,429,112},"泛舟与路线",{Open,Trips},Chosen,35);
  buttonAt({490,589,443,112},"附近登舟",{Port},Plain,35);
  buttonAt({950,589,445,112},v.book.sailOn?"迎风升帆 · 开":"迎风升帆 · 关",{Canvas},v.book.sailOn?Chosen:Plain,34);
+ }
  buttonAt({44,729,649,126},v.mount.seat==0?"离开御座":"正大光明　·　坐上御座",{Settle,0},Plain,35);
  buttonAt({713,729,682,126},v.mount.seat==1?"离开书案":"上下天光　·　临窗坐下",{Settle,1},Plain,35);
 }
@@ -360,7 +375,7 @@ inline void UI::showPages(){
        buttonAt({234+col*w,166+107*j*1.f,w-14,90},text,{Option,arg},on?Chosen:Plain,34);
     };
     opt(0,2,0,physical.natural?"行走与传送":"摇杆与传送",0,!book.jumpOnly);opt(0,2,1,"只用传送",1,book.jumpOnly);
-    const char* steps[]={"舒缓","平常","轻快","20°","30°","45°","自动调节","流畅优先","清晰优先"};
+    const char* steps[]={"舒缓","平常","轻快","55°/s","90°/s","135°/s","自动调节","流畅优先","清晰优先"};
     for(int j=0;j<3;j++)for(int k=0;k<3;k++)
        opt(j+1,3,k,steps[j*3+k],2+j*3+k,(j==0?book.tempo:j==1?book.angle:book.quality)==k);
     opt(4,2,0,book.sound?"园声 开":"园声 关",11,book.sound);
@@ -379,8 +394,8 @@ inline void UI::showPages(){
     if(physical.natural){
        headerText("手势游园","张开掌心朝向自己");
        const char* topic[]={"点选与传送","走路与转向","双手划船","看清远处","拿起和放回"};
-       const char* tip[]={"食指和拇指轻捏点选。指向平地捏住，看到青色落点再松手。指向横条，捏住能拖面板。",
-          "中指和拇指捏住。左手推拉行走，右手左右转向、上下蹲起，松开就停。翻掌能选自动跑。",
+       const char* tip[]={"用右手食指和拇指点地传送。左手捏住走。",
+          "拇指和中指捏住，左手前后左右移动，右手左右转身。自动走时，转头就能拐弯。",
           "捏住中指向后划，单手划转向，双手划直行。翻掌可以暂停、上岸或掉头。",
           "翻掌选望远镜。用右手捏住中指上下移动调倍数，食指捏合拍照，翻掌放下。",
           "点一下拿起，再捏住中指转腕端详。双手捏住，分开放大、合拢缩小。翻掌返回。"};
@@ -394,7 +409,7 @@ inline void UI::showPages(){
     headerText("怎么操作","把光点放在按钮上，按一下扳机");
     const char* name[]={"行走和转身","跑和跳","蹲下与侧身","扳机与侧握","开册与返回"};
     const char* info[]={"左摇杆走，右摇杆拨动转身。按下右摇杆校准，按下左摇杆开册。",
-       "左摇杆快速前推两次持续跑，回拨停。A 跳、X 地图、Y 望远镜。开镜后右摇杆调倍数。",
+       "前推到底跑，松开停。快速推两次可持续跑，回拨停。A 跳，X 地图，Y 望远镜。",
        "右摇杆向下蹲、向上起身，也可以自己蹲下。转身横移穿过窄处，走近帘子会让开。",
        "扳机指地，见青环后松开落脚。侧握拿物、掀帘、划桨。升空后右摇杆调高度。",
        "菜单里 A 或 X 确认，B 或 Y 返回。按住下方横条拖动。长按 B 找回设置。"};

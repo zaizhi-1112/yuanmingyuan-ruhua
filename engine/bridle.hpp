@@ -43,15 +43,34 @@ struct Surface{
     return h;
  }
  struct Ground{float ground,pitch,lift;};
- bool grade(const Roads& r,int type,V2 p,float heading,Ground& result,float previous=-1,bool precise=true)const{
+ bool grade(const Roads& r,int type,V2 p,float heading,Ground& result,float previous=-1,bool precise=true,float rise=0)const{
     if(!table||type<0||type>=count(hulls)||p.x<=-1370||p.x>=1298||p.y<=-1180||p.y>=600)return false;
-    Entry center=entry(cell(p));if(!center.tile->gap[center.k])return false;
     bool horse=type<3;
+    // A shrub or a shadow under an arch used to discard an entire half-
+    // metre riding cell before checking the rider. Only recover cells on
+    // a measured pavement, with the final swept hull test still required.
+    auto tread=[&](int i){
+       auto e=entry(i);
+       float z=e.tile->height[e.k]*.0625f;
+       if(!e.tile->gap[e.k]){
+          if(!precise||!horse)return 0.f;
+          return r.paving(i);
+       }
+       return z;
+    };
+    if(!tread(cell(p)))return false;
+    auto groundAt=[&](V2 at){
+       if(!precise||!horse)return level(at);
+       int k=cell(at);float z=tread(k);
+       if(!z)return level(at);
+       if(at.x>=-817.5f&&at.x<=-785.f&&fabsf(at.y+157.34f)<1.85f)return r.step(at);
+       return hi(z,level(at));
+    };
     V2 dir=bearing(heading),axis{dir.y,-dir.x};
     float reach=horse?1.05f:type==4?2.24f:1.29f;
-    float cx=level(p);
+    float cx=groundAt(p);
     if(previous>=0&&fabsf(cx-previous)>.326f)return false;
-    float front=level(p+dir*reach),rear=level(p-dir*reach),slope=(front-rear)/(2*reach);
+    float front=groundAt(p+dir*reach),rear=groundAt(p-dir*reach),slope=(front-rear)/(2*reach);
     if(fabsf(slope)>(horse?.492f:.39f))return false;
     float floor=r.step(p);
     float mid=limit((front+rear+cx)/3,cx-.27f,cx+.27f);
@@ -64,9 +83,15 @@ struct Surface{
     for(int a=int(ceilf(y-2*dy-.5f));a<=bottom;a++)for(int b=left;b<=right;b++){
        float u=(b-x)*.5f,v=(y-a)*.5f,t=u*dir.x+v*dir.y;
        if(fabsf(u*dir.y-v*dir.x)>w+edge||fabsf(t)>l+edge)continue;
-       Entry e=entry(a*NX+b);
-       if(!e.tile->gap[e.k])return false;
-       float d=e.tile->height[e.k]*.0625f-mid-limit(t,-reach,reach)*slope;
+       int key=a*NX+b;float z=tread(key);
+       if(!z){
+          // At a bend the corner of the enclosing box may touch the
+          // verge. Test that square and keep the actual hoof/body checks.
+          if(!horse||!precise||!r.paving(cell(p)))return false;
+          V2 q=centerOf(key);z=r.level(q);
+          if(z<=0||r.wet(q)||r.barrier(q)||r.wall(q,z+.386f,z+2.63f+rise))return false;
+       }
+       float d=z-mid-limit(t,-reach,reach)*slope;
        bool over=fabsf(t)>reach+(horse?.05f:.29f);
        if(d>(over?.656f:.596f)||d<-(over?.836f:.596f))return false;
     }
@@ -79,7 +104,10 @@ struct Surface{
        float foot=mid+c.p.y*slope,z=r.level(q);
        if(c.feet&&(r.wet(q)||r.barrier(q)))return false;
        if(!c.feet&&c.base>.62f&&z>foot+c.base-.11f)return false;
-       if(r.wall(q,hi(z+.389f,foot+c.base),foot+c.top))return false;
+       if(r.wall(q,hi(z+.389f,foot+c.base),foot+c.top+rise))return false;
+    }
+    if(rise>0)for(int j=-1;j<=1;j++){
+       if(r.wall(p+axis*(j*.22f),mid+1.52f,mid+2.63f+rise))return false;
     }
     return true;
  }
@@ -88,6 +116,14 @@ struct Mount{
  int type=-1,seat=-1;
  float phase=0,pitch=0,lift=0,rate=0,steer=0,beat=0,blink=-6;
  bool guiding=false;int goal=0;float progress=0,wait=0;
+ // Keep a separate cursor for a passenger's directions. A stop, a second
+ // destination or a failed connection never erases the planned itinerary.
+ int leg=0;float distance=0;V2 anchor{};
+ bool diverted=false,returning=false;
+ float rise=0,vertical=0;
+ bool sedan()const{return type==3||type==4;}
+ bool airborne()const{return rise>0||vertical>0;}
+ bool planned()const{return goal>0;}
  bool riding()const{return type>=0;}
  bool resting()const{return seat>=0;}
  bool horse()const{return type>=0&&type<3;}

@@ -6,20 +6,20 @@ inline void UI::telescope(int source,Response& out){
  else if(open())close();
  armed=-1;drag={};silk.owner=-1;hovering={};rescue=0;
  v.stopMotion();guardSticks=true;v.notice.until=0;
- v.glass.start(v.head,v.time);v.glass.focus(v.roads);
+ v.glass.start(v.head,v.time);v.glass.released=pad.observing;v.glass.focus(v.roads);
  page.begin();out.tick(source,.22f,31);needSync=false;
 }
 inline void UI::optics(const Input& in,Response& out){
  auto& lens=v.glass;
  page.begin();hit[0]=hit[1]={};armed=-1;rescue=0;
  U32 left=physical.hand[0].down,right=physical.hand[1].down;
- if(in.back||!in.focused||in.reset||(!physical.hand[0].tracked&&!physical.hand[1].tracked)||
-    ((left|right)&(Second|PalmKey))||(!in.natural&&((v.book.controls.convert(0,left)|v.book.controls.convert(1,right))&ScopeKey))){
+ bool interrupted=!in.focused||in.reset||(!physical.hand[0].tracked&&!physical.hand[1].tracked);
+ bool next=pad.observing&&((right&First)||((left|right)&Select));
+ if(in.back||interrupted||next||((left|right)&(Second|PalmKey))||(!in.natural&&((v.book.controls.convert(0,left)|v.book.controls.convert(1,right))&ScopeKey))){
     lens.end();guardSticks=true;out.tick(left?0:1,.14f,20);
     if(pad.observing){
        show(Welcome,false);
-       if(pad.axis>.025f)graduate(left?0:1,out);
-       else phrase(pad.prompt,sizeof(pad.prompt),"再按 Y 举镜，上下推右摇杆试试放大和缩小，然后按 B 放下。");
+       if(!interrupted)graduate(left?0:1,out);
     }
     setupPage();return;
  }
@@ -66,10 +66,10 @@ inline void UI::dial(){
  page.line({817,1414},{817+244*lens.ticks(),1414},6,water);
  for(int k=0;k<4;k++)page.disk(817+244*k/3.f,1414,5,skyblue);
  page.disk(817+244*lens.ticks(),1414,13,water);
- const char* msg=physical.natural?(v.time-lens.began<6.5f?"中指捏住　·　上下移动变焦":lens.steady?"稳镜":""):pad.observing?(pad.axis>.025f?"按 B 或 Y 放下，继续练习":"右摇杆上下推　·　试试变焦"):lens.steady?"稳镜　·　左摇杆微调":v.time-lens.began<4.7f?"右摇杆变焦　·　侧握稳镜":"";
+ const char* msg=physical.natural?(v.time-lens.began<6.5f?"中指捏住　·　上下移动变焦":lens.steady?"稳镜":""):pad.observing?"上下推右摇杆变焦　·　按 A 继续":lens.steady?"稳镜　·　左摇杆微调":v.time-lens.began<4.7f?"右摇杆变焦　·　侧握稳镜":"";
  if(*msg){
-    page.rect({543,279,634,70},ink,34,.76f);
-    page.text(msg,860,314,34,lens.steady?water:snow,.5f,579);
+    page.rect({480,331,760,78},ink,37,.86f);
+    page.text(msg,860,370,37,lens.steady?water:snow,.5f,707);
  }
  if(v.time<v.notice.until){
     page.rect({465,1234,790,86},ink,43,.83f);

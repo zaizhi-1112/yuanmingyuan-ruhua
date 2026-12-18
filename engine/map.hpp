@@ -54,7 +54,7 @@ inline void UI::mapPick(V2 px){
 }
 inline void UI::drawMap(){
  auto& q=chart;auto& draft=v.draft;
- headerText("三园地图",pad.inBook?"按 X 或 B 返回练习":q.mode==0?physical.natural?"左手中指捏住平移":"点选位置　·　左摇杆平移":q.mode==1?"点蓝色水道选站":q.mode==2?"点浅黄色步道选站":q.mode==3?"在金色马道上选站":"在金色轿道上选站");
+ headerText("三园地图",pad.inBook?"按 X 或 B 返回练习":q.mode==0?physical.natural?"左手中指捏住平移":"点选位置　·　左摇杆平移":q.mode==1?"点蓝色水道选站":q.mode==2?"点浅黄色步道选站":"可直接出发，也可选站");
  Rect box=MapState::area;
  auto sheet=library.find("sheet");page.photo(box,sheet,11,true,q.clip());
  if(q.mode||q.zoom>7)q.mark(page,box);
@@ -84,8 +84,8 @@ inline void UI::drawMap(){
        }
     }
  }
- if(q.mode||v.touring()||v.mount.guiding){
-    const auto& route=q.mode?draft:v.current;
+ if(q.mode||v.touring()||v.mount.planned()||v.mount.leg){
+    const auto& route=q.mode?draft:v.mount.leg?v.excursion:v.current;
     for(int i=1;i<route.line.n;i++){
        V2 a=q.pic(route.line[i-1].pos),b=q.pic(route.line[i].pos);
        float dx=b.x-a.x,dy=b.y-a.y;
@@ -146,10 +146,10 @@ inline void UI::drawMap(){
     page.text(note,1226,471,32,gold,.5f,337);
     buttonAt({1055,524,340,87},"撤回一站",{Undo},Plain,33,draft.n>0);
     buttonAt({1055,626,340,87},"重新选点",{Clear},Plain,33,draft.n>0);
-    buttonAt({1055,728,340,87},q.mode==1&&draft.n==1?"自由划船":q.mode==3?"骑马出发":q.mode>3?"乘轿出发":"沿路线出发",{PlanTrip},Accent,34,
-       !v.plan.alive&&draft.n>=(q.mode==1?1:2));
+    buttonAt({1055,728,340,87},q.mode>=3&&draft.n<2?(q.mode==3?"自由骑马":"自由乘轿"):q.mode==1&&draft.n==1?"自由划船":q.mode==3?"骑马出发":q.mode>3?"乘轿出发":"沿路线出发",{PlanTrip},Accent,34,
+       !v.plan.alive&&(q.mode>=3||draft.n>=(q.mode==1?1:2)));
     phrase(note,sizeof(note),"%s",v.plan.alive?"正在检查沿途的路宽和转弯…":q.mode>=3?
-       (draft.n?physical.natural?"点下一站　·　出发后翻掌可停":"点下一站　·　出发后推摇杆接手，按 B 停下":"点亮金色的路面选起点，可放大查看"):
+       (draft.n<2?"直接出发，或在金色路面上选两站自动游览":q.mode>3?"沿选好的路线行进，途中点地面可改道":physical.natural?"点下一站　·　出发后翻掌可停":"点下一站　·　出发后推摇杆接手，按 B 停下"):
        draft.n?"点选下一站，最多 16 站":"点图选起点，放大可看清水陆边界");
  }
  page.text(note,46,862,31,skyblue,0,1328);

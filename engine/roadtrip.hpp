@@ -62,7 +62,7 @@ struct RoadIndex{
 // planner tests short sweeps on a worker. The movement also checks each tick.
 struct RideSearch{
  const RoadIndex* index=nullptr;const Surface* terrain=nullptr;int type=-1;
- float startAngle=0;
+ float startAngle=0;bool local=false;
  bool attached()const{return index&&terrain&&type>=0&&type<5;}
  bool sweep(const Roads& r,V2 a,V2 b,float yaw,int* cancel=nullptr)const{
     float length=(b-a).len();if(length<.001f)return true;
@@ -72,7 +72,7 @@ struct RideSearch{
     for(int j=0;j<=spins;j++){
        if(!terrain->grade(r,type,a,yaw+diff*(j/float(spins)),floor))return false;
     }
-    int steps=hi(1,int(ceilf(length/.097f)));prev=floor.ground;
+    int steps=hi(1,int(ceilf(length/(local?.032f:.097f))));prev=floor.ground;
     for(int i=1;i<=steps;i++){
        if((i&15)==0&&cancel&&__atomic_load_n(cancel,__ATOMIC_RELAXED))return false;
        if(!terrain->grade(r,type,a+(b-a)*(float(i)/steps),dir,floor,prev))return false;
@@ -82,6 +82,25 @@ struct RideSearch{
  }
  template<class Queue>bool search(Queue& queue,const Roads& r,V2 a,V2 b,Array<V2>& out,int* cancel=nullptr)const{
     if(!attached())return false;
+    // A passenger can point between nodes, or pause along a narrow
+    // section. Keep the exact endpoints when the whole hull can pass.
+    if(local&&sweep(r,a,b,startAngle,cancel))return out.add(a)&&out.add(b);
+    if(local&&(index->get(type).find(cell(a))<0||index->get(type).find(cell(b))<0)){
+       int start=index->snap(r,*terrain,type,a,4.f);
+       if(start<0)return false;
+       int end=index->snap(r,*terrain,type,b,4.f,index->get(type).zone(start));
+       if(end<0)return false;
+       V2 first=centerOf(start),last=centerOf(end);
+       if(!sweep(r,a,first,startAngle,cancel))return false;
+       RideSearch link=*this;link.local=false;
+       link.startAngle=(first-a).len()>.001f?(first-a).yaw():startAngle;
+       Array<V2> inner;
+       if(start!=end&&!link.search(queue,r,first,last,inner,cancel))return false;
+       float yaw=inner.n>1?(last-inner[inner.n-2]).yaw():link.startAngle;
+       if(!sweep(r,last,b,yaw,cancel)||!out.add(a)||!out.add(first))return false;
+       for(int j=1;j<inner.n;j++)if(!out.add(inner[j]))return false;
+       return out.add(b);
+    }
     if(oneWay(queue,r,a,b,out,cancel))return true;
     if(cancel&&__atomic_load_n(cancel,__ATOMIC_RELAXED))return false;
     // The greedy shortcut pass can hug a rail too tightly in one direction.

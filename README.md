@@ -1,6 +1,6 @@
 # 圆明园入画
 
-**[下载 PICO 4 Ultra 安装包 · 1.1.2](https://github.com/zaizhi-1112/yuanmingyuan-ruhua/releases/download/v1.1.2/yuanmingyuan-ruhua-1.1.2.apk)**　·　[安装步骤](#安装到-pico-4-ultra)　·　[进园怎么玩](#进园怎么玩)　·　[历史版本](https://github.com/zaizhi-1112/yuanmingyuan-ruhua/releases)
+**[下载 PICO 4 Ultra 安装包 · 1.1.5](https://github.com/zaizhi-1112/yuanmingyuan-ruhua/releases/download/v1.1.5/yuanmingyuan-ruhua-1.1.5.apk)**　·　[安装步骤](#安装到-pico-4-ultra)　·　[进园怎么玩](#进园怎么玩)　·　[历史版本](https://github.com/zaizhi-1112/yuanmingyuan-ruhua/releases)
 
 最近刷到好多圆明园的 3D 复原视频。看着看着，我就想，假如镜头带我走到一座桥上，我能不能先不往前走，在桥上多站一会儿，回头看看刚才那片水？
 
@@ -18,11 +18,11 @@
 
 ## 安装到 PICO 4 Ultra
 
-1. 在电脑上[下载圆明园入画 1.1.2 的 APK](https://github.com/zaizhi-1112/yuanmingyuan-ruhua/releases/download/v1.1.2/yuanmingyuan-ruhua-1.1.2.apk)。只下载这个文件即可。GitHub 自动生成的 Source code 压缩包供开发者使用。
+1. 在电脑上[下载圆明园入画 1.1.5 的 APK](https://github.com/zaizhi-1112/yuanmingyuan-ruhua/releases/download/v1.1.5/yuanmingyuan-ruhua-1.1.5.apk)。只下载这个文件即可。GitHub 自动生成的 Source code 压缩包供开发者使用。
 2. 用数据线连接头显，通过 PICO 开发者中心安装 APK。如果装过同签名的旧版，请选覆盖更新，保留游印和偏好。
 3. 在头显的「资源库」中找「圆明园入画」。部分系统会列在「未知来源」。装好后即可拔线离线游园。
 
-[历史版本 1.1.1](https://github.com/zaizhi-1112/yuanmingyuan-ruhua/releases/tag/v1.1.1)
+[历史版本 1.1.2](https://github.com/zaizhi-1112/yuanmingyuan-ruhua/releases/tag/v1.1.2)　·　[历史版本 1.1.1](https://github.com/zaizhi-1112/yuanmingyuan-ruhua/releases/tag/v1.1.1)
 
 <details>
 <summary>用 ADB 更新和核对文件</summary>
@@ -30,29 +30,31 @@
 确认电脑只连接了自己的 PICO 4 Ultra，头显已允许 USB 调试。在下载目录运行以下命令。
 
 ```sh
-adb -d install -r yuanmingyuan-ruhua-1.1.2.apk
+adb -d install -r yuanmingyuan-ruhua-1.1.5.apk
 ```
 
 若安装程序提示签名冲突，请先核对原版来源并保留存档。卸载会清除本地进度。
 
-1.1.2 · 构建 5 · Android arm64-v8a · 608,849,407 字节
+1.1.5 · 构建 8 · Android arm64-v8a · 611,161,597 字节
 
-SHA-256 为 `b62937d74bcb33fb3253fa542934fc04488fbfd146e031b0614f333de1acf5a8`。
+SHA-256 为 `762f7a2129bd63de823aac91222c3b5ddacec5ce406e2ed1d9d287bb5d2e042d`。
 
 </details>
 
 ## 进园怎么玩
 
-第一次进来，右上角的「语言 · Language」可以换语言。跟着练习试一遍手柄或手势，再从万方安和的桥上出发。勾选「下次不再显示」可以收起开场说明。想再看时，打开「游园册 → 游园存档 → 版本说明」。
+第一次进来，右上角的「语言 · Language」可以换语言。跟着练习试一遍手柄或手势，再从万方安和的桥上出发。两种练习各自记住进度。勾选「下次打开不再提示」后，还能从「游园册 → 游园存档 → 新手教程」回到这里。
 
 | 想做什么 | 用手柄怎么做 |
 | --- | --- |
-| 走一走，跑起来 | 左摇杆移动，右摇杆转向。左摇杆快速前推两次持续跑，往回拨就停。右手 A 跳跃。 |
+| 走一走，跑起来 | 左摇杆轻推走，推到底跑。右摇杆左右推转身，松开就停。左摇杆快速前推两次持续跑，往回拨就停。右手 A 跳跃。 |
 | 看地图，翻游园册 | 左手 X 看地图。按下左摇杆打开游园册。食指扣扳机确认，在菜单里按右手 B 或左手 Y 返回。 |
 | 看清湖对面的匾 | 在园中按左手 Y 举起望远镜。右摇杆上下推可以调到 1.5 至 12 倍。握住握把键稳住画面，按右手 B 放下。 |
 | 亲手划船 | 在游园册选「泛舟漫步」。上船后按住左右握把键取桨，双手一起向后划，松手收桨。身边留出挥臂的空间。 |
+| 骑马过桥 | 在「舟马出行」选一匹马，推满左摇杆疾驰，按右手 A 跃马。 |
+| 给轿夫指路 | 坐轿时用扳机点一下地面。有路线时，按右手 A 回到原路线。 |
 
-想放下手柄，就先在头显系统里开启手势追踪。用拇指和食指捏合点选，拇指和中指捏合握桨。
+想放下手柄，就先在头显系统里开启手势追踪。左手拇指和食指捏住半秒就能走，转头拐弯，松开停下。想去稍远的地方，用右手指向地面，拇指和食指捏合传送。坐船时，拇指和中指捏合握桨。
 
 **下次从哪儿接着逛？** 头显会自动记住游园位置、时辰和游印。还有一处位置可以自己留着。比如你想再看一次夜里的海晏堂，就在池边打开「游园册 → 游园存档」，点「保存当前位置」。以后就算划船去了别处，选「读取手动存档」也能再回到这里。存档只保存在这台头显上。
 
@@ -85,7 +87,7 @@ SHA-256 为 `b62937d74bcb33fb3253fa542934fc04488fbfd146e031b0614f333de1acf5a8`�
 <details>
 <summary>展开查看构建环境、资源校验和签名说明</summary>
 
-1.1.2 的应用标识为 `cn.ruhua.garden1786.pico`，使用原生 C++、OpenGL ES 3 和 PICO OpenXR Native SDK 3.0.0。
+1.1.5 的应用标识为 `cn.ruhua.garden1786.pico`，使用原生 C++、OpenGL ES 3 和 PICO OpenXR Native SDK 3.0.0。
 
 `app/` 是 Android 入口、媒体和 OpenXR 会话，`engine/` 是双眼绘制、导航和交互逻辑，`generated/` 是渲染与场景所需的生成表，`res/` 是 Android 资源。平台文案及展示素材分别在 `vibelab.yaml` 和 `media/`。
 
@@ -93,7 +95,7 @@ SHA-256 为 `b62937d74bcb33fb3253fa542934fc04488fbfd146e031b0614f333de1acf5a8`�
 
 - `JAVA_HOME` 指向 JDK，`BUILD_TOOLS` 指向含 aapt2、zipalign 和 lib/d8.jar 的目录，`ANDROID_JAR` 指向 android.jar。
 - `ANDROID_NDK_HOME` 指向 NDK 根目录或其 LLVM 工具链目录，`OPENXR_INCLUDE` 指向含 openxr/openxr.h 的头文件目录。可用 `CXX` 指定兼容的 clang++。
-- 将本次签名 APK 作为只读资源包，使用 `python3 -B build.py yuanmingyuan-ruhua-1.1.2.apk --compile-only`。脚本会校验整包摘要、316 项资源和 OpenXR 加载器，重新编译 C++ 引擎与 Java 入口，并比对二进制摘要。渲染代码、逻辑和入口都由本仓库源码编译。
+- 将本次签名 APK 作为只读资源包，使用 `python3 -B build.py yuanmingyuan-ruhua-1.1.5.apk --compile-only`。脚本会校验整包摘要、316 项资源和 OpenXR 加载器，重新编译 C++ 引擎与 Java 入口，并比对二进制摘要。渲染代码、逻辑和入口都由本仓库源码编译。
 - 省略 `--compile-only` 会生成 `out/unsigned.apk`。本地完整封装请预留足够磁盘空间。测试重签名请用独立测试设备和自己的测试证书。签名私钥不在仓库中。不同证书不能覆盖正式版本，请勿卸载已有存档的应用。
 
 `release.json` 保存本次可安装版本的 SHA-256 和逐项资源摘要。仓库不包含发布账号、签名材料或真实房间图像。

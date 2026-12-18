@@ -3,6 +3,19 @@ namespace ru {
 inline void UI::prepareInput(const Input& src,Input& in){
  bareTick(src);
  physical=src;
+ auto& f=fingers;
+ if(f.pendingWalk){
+    auto& left=src.hand[0];
+    if(!src.natural||!src.focused||src.reset||!left.tracked||!left.held(Select)||
+       src.back||src.hand[1].hit(PalmKey)||src.hand[1].hit(Select)||open()||v.glass.on||
+       v.kind!=Land||v.mounted()||v.sitting()||v.ring>=0||v.book.jumpOnly||armed>=0){
+       if(f.walking)v.stopMotion();
+       f.pendingWalk=f.walking=false;
+    }else if(v.time-pressedAt>=.45f){
+       if(!f.walking)v.notice.say(v.time,2,"转头拐弯　·　松开停");
+       f.walking=true;
+    }
+ }
  if(!src.focused||src.reset){rescue=0;guardSticks=false;}
  if(!open()&&!v.glass.on)v.book.controls.apply(src,in);
  if(guardSticks){
@@ -12,6 +25,7 @@ inline void UI::prepareInput(const Input& src,Input& in){
  if(drag.owner>=0||pad.pair>=0||(src.natural&&(silk.owner>=0||v.sailing()||mode==Inspect))){
     in.hand[0].stick={};in.hand[1].stick={};
  }
+ if(f.walking)in.hand[0].stick={0,.71f};
  if(src.focused&&!src.natural&&src.hand[1].held(Second))rescue+=src.dt;
  else rescue=0;
  for(int side=0;side<2;side++){
@@ -239,13 +253,13 @@ inline void UI::referencePage(){
 }
 inline void UI::drawLesson(){
  if(pad.reference){referencePage();return;}
- constexpr const char* titles[]={"点亮这朵莲花","把窗口挪到顺手的位置","握住手心的莲花","向前走一小步","看向另一边","把窗口找回来","打开游园册","收起游园册","用拇指确认","右手 A 轻按起跳","左手 X 打开地图","蹲下再起身","试试持续跑","左手 Y 举起望远镜","选一个落脚点"};
+ constexpr const char* titles[]={"点亮这朵莲花","把窗口挪到顺手的位置","握住手心的莲花","向前走一小步","看向另一边","把窗口找回来","打开游园册","收起游园册","用拇指确认","右手 A 轻按起跳","左手 X 打开地图","蹲下再起身","推到底跑起来","左手 Y 举起望远镜","选一个落脚点"};
  constexpr const char* tips[]={
     "用任意一只手柄指向莲花，食指轻扣前面的扳机。",
     "指向下方横条，扣住扳机移动手柄，再松开。",
     "中指按住侧面的握键，抬起手看看莲花，然后松开。",
     "轻推左摇杆，看到下面的进度条亮起后松开。身体留在原地。",
-    "右摇杆向左或右拨一下，松手回中。",
+    "向左或向右推住右摇杆，慢慢转身。松开就停。",
     "用拇指垂直按下右摇杆，让窗口回到面前。",
     "左手拇指按下摇杆，听到轻响就松开。下一步在游园册里。",
     "用拇指按靠上的字母键。右手是 B，左手是 Y。",
@@ -253,8 +267,8 @@ inline void UI::drawLesson(){
     "按一下右手 A 键。脚留在地上，让画面里的自己跳起来。",
     "按左手 X 键，看全园地图，再按一次 X 或按 B 返回。",
     "向下拨右摇杆，或者原地蹲低。狭窄处也可以侧身走。",
-    "左摇杆快速前推两次，中间松开。练习时留在原地。",
-    "按左手 Y 键举镜。上下推右摇杆变焦，按 B 或 Y 放下。",
+    "左摇杆向前推到底，等进度条亮起后松开。练习时留在原地。",
+    "左手 Y 举镜，右摇杆上下变焦。按 A 继续，按 B 或 Y 放下也能继续。",
     "指向地面扣住扳机，看到青色圆环再松开。"};
  int k=pad.stage;
  page.rect({0,0,panelW,panelH},0x0b192b,40,.978f);
@@ -300,10 +314,10 @@ inline void UI::drawLesson(){
  if(k==11&&pad.axis>0)line="向上拨右摇杆，或者站直，回到原来的高度。";
  if(k==12){
     if(pad.dash.pace)line="跑起来了。向后拨一次摇杆，试试刹车。";
-    else if(v.time-pad.dash.first<.49f)line=pad.dash.pressed?"松开摇杆，再推一下。":"再向前推一次。";
+    else if(pad.axis>=.18f)line="现在松开摇杆，就能停下脚步。";
     page.rect({58,455,556,11},satin,5);
     if(pad.dash.pace)page.rect({58,455,556,11},water,5);
-    else if(v.time-pad.dash.first<.49f)page.rect({58,455,556*sat(1-(v.time-pad.dash.first)/.49f),11},gold,5);
+    else page.rect({58,455,556*sat(pad.axis/.18f),11},pad.axis>=.18f?water:gold,5);
  }
  if(k==PadTest::lens&&pad.prompt[0])line=pad.prompt;
  if(k==PadTest::landing){
@@ -352,7 +366,7 @@ inline bool UI::study(const Input& in,Response& out){
     if(v.hands[j].upEdge(Select)){
        armed=-1;
        if(hit[j].key.op==SetFoot&&v.teleport(hit[j].point.xy())){
-          out.tick(j,.45f,52);sound.effect("cup",.088f);close();
+          out.tick(j,.45f,52);sound.effect("cup",.088f);v.book.journal.padStep=0;v.book.dirty=true;close();
           v.notice.say(v.time,2.7f,"练习完成　·　按下左摇杆开册");
        }else{
           phrase(pad.prompt,sizeof(pad.prompt),"换一块近些的平地，瞄准后再试。");
@@ -400,9 +414,9 @@ inline bool UI::study(const Input& in,Response& out){
     int side=k-3;auto stick=physical.hand[side].stick;
     float movement=k==3?stick.len():fabsf(stick.x);
     if(stick.len()<.2f)pad.released=true;
-    if(pad.released&&movement>(k==3?.35f:.78f)&&pad.axis<.28f&&(k!=4||fabsf(stick.x)>fabsf(stick.y))){
+    if(pad.released&&movement>(k==3?.35f:.30f)&&pad.axis<.28f&&(k!=4||fabsf(stick.x)>fabsf(stick.y))){
        pad.axis+=in.dt;
-       if(k==4&&!pad.timer){pad.timer=1;centerBoard();out.tick(side,.18f,26);}
+       if(k==4){plane=ahead(v.head,1.55f,-5.7f,1.38f,1.38f*panelH/panelW);pad.timer=1;}
     }
     if(stick.len()<.2f&&pad.axis>(k==3?.085f:0.f))graduate(side,out);
  }
@@ -439,7 +453,12 @@ inline bool UI::study(const Input& in,Response& out){
     if(pad.released){
        int event=pad.dash.advance(stick,v.time,0,1);
        if(event>0)out.tick(0,.34f,36);
-       if(event<0)graduate(0,out);
+       if(!pad.dash.pace&&stick.y>.84f){
+          if(pad.axis<.18f&&pad.axis+in.dt>=.18f)out.tick(0,.28f,30);
+          pad.axis+=in.dt;
+       }
+       if(event<0||(!pad.dash.pace&&pad.axis>=.18f&&stick.len()<.2f))graduate(0,out);
+       else if(stick.len()<.2f)pad.axis=0;
     }
  }
  if(k==PadTest::landing&&h.hit(First)){
@@ -561,7 +580,7 @@ inline void UI::bindNow(int a,int b,Response& reply,int side){
 inline void UI::preference(Action a,int side,Response& reply){
  auto& profile=v.book.controls;int k=a.arg;
  switch(a.op){
- case GuideStart:learn();break;
+ case GuideStart:v.book.journal.padStep=0;v.book.dirty=true;learn();break;
  case SelectKey:pad.chosen=k;show(AssignKey);break;
  case Rebind:{
     int old=profile.action[pad.chosen];profile.bind(pad.chosen,k<0?Bindings{}.action[pad.chosen]:k);
@@ -587,6 +606,7 @@ inline void UI::preference(Action a,int side,Response& reply){
     if(pad.stage==11)v.feet.low=false;
     pad.dash={};pad.stage=limit(pad.stage+(a.op==PrevStep?-1:1),0,PadTest::landing);
     pad.done=-1;pad.grasp=-1;pad.axis=0;pad.timer=0;pad.released=false;
+    v.book.journal.padStep=pad.stage;v.book.dirty=true;
     pad.prompt[0]=0;pad.skipSide=-1;
     if(pad.stage==7){
        // Replaying step eight from step nine (or skipping seven) needs an

@@ -70,7 +70,7 @@ struct Game: UI{
     if(!live)return;
     sound.focus(on);film.focus(library.platform,on);
     if(!on){
-       pad.peek=0;clip.rolling=false;sound.mixdown.recording.listen(false);
+       fingers.walking=fingers.pendingWalk=false;pad.peek=0;clip.rolling=false;sound.mixdown.recording.listen(false);
        armed=-1;if(pad.observing)show(Welcome,false);
        dialOwner=-1;grips.reset();palms.reset();v.glass.end();v.stopMotion();v.stopGuide("已中断行程，可以自行接手");tea.owner=-1;silk.owner=-1;drag={};pad.pair=-1;pad.grasp=-1;rescue=0;
        checkpoint(true);
@@ -114,15 +114,16 @@ struct Game: UI{
        }
     }
     if(pad.observing&&!v.glass.on)show(Welcome,false);
-    if(v.book.quality==1)level=hi(2,level);
-    painter.garden.quality=v.book.quality==2?1.f:1.26f+.33f*level;
+    painter.garden.preferSpeed=v.book.quality==1;
+    if(painter.garden.preferSpeed)level=hi(2,level);
+    painter.garden.quality=v.book.quality==2?1.f:1.13f+.244f*level;
     bool lesson=mode==Welcome&&!pad.reference&&!pad.peek&&pad.done<0&&pad.released&&v.ring<0&&v.kind==Land&&
                 ((pad.stage==3&&!v.book.jumpOnly&&pad.axis<.28f&&in.hand[0].stick.len()>.35f)||
-                 (pad.stage==4&&!pad.timer&&fabsf(in.hand[1].stick.x)>.78f));
+                 (pad.stage==4&&pad.axis<.28f&&fabsf(in.hand[1].stick.x)>.30f&&fabsf(in.hand[1].stick.x)>fabsf(in.hand[1].stick.y)));
     lesson=lesson&&!v.mounted()&&!v.sitting();
     if(lesson){
        if(pad.stage==3){in.hand[1].stick={};in.hand[0].stick=in.hand[0].stick*.67f;}
-       else{in.hand[0].stick={};in.hand[1].stick.y=0;v.locked=false;}
+       else{in.hand[0].stick={};in.hand[1].stick.y=0;}
        v.sync(in);
     }
     v.tick(in,out,sound,!enteredPark||v.glass.on||(open()&&!lesson)||armed>=0||waiting>=0||camera.phase==1);
@@ -216,7 +217,7 @@ struct Game: UI{
     page.fade(c,v.fade,v.book.shade&&!open()?.665f*v.amount:0);
  }
  void drop(){
-    v.endPlan();live=false;
+    v.endPlan();v.porter.stop();live=false;
     checkpoint(true);
     clip.drop(library.platform,sound.mixdown.recording);
     sound.mixdown.drop();people.drop();film.drop(library.platform);

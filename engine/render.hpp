@@ -20,6 +20,11 @@ void main(){
  int k=gl_InstanceID*3;
  vec4 v=vec4(vertex.xyz,1.);
  vec3 w=vertex.w>=65536u?uintBitsToFloat(vertex.xyz):vec3(dot(model[k],v),dot(model[k+1],v),dot(model[k+2],v));
+ if(vertex.w<65536u&&model[k+2].x>=1024.){
+    vec4 row=model[k+2];
+    float z=dot(row.zw,v.zw),h=z-row.y;
+    w.z=z+(row.x-1024.)*smoothstep(.04,1.2,h)*(1.-smoothstep(3.,10.,h));
+ }
  int tag=int(vertex.w&65535u);sprig=vec2(0.);sprigBase=vec2(-1.);
  if(tag>32767){
     int a=(tag>>11)&7;

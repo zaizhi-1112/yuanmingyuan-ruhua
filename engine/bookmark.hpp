@@ -23,14 +23,15 @@ struct Bookmark{
  }
 };
 struct Journal{
- static constexpr int edition=5,capacity=384;
- int language=0,hidden=0;
+ static constexpr int edition=8,capacity=384;
+ int language=0,hidden=0,padStep=0,handStep=0;
  Bookmark recent,manual;
  void attach(char (&out)[capacity])const{
     size_t p=strlen(out);
     p+=snprintf(out+p,capacity-p,"|R1/%d/%d",language,hidden);
     p+=recent.print(out+p,capacity-p);
     p+=manual.print(out+p,capacity-p);
+    p+=snprintf(out+p,capacity-p,"/%d,%d",padStep,handStep);
     snprintf(out+p,capacity-p,"#%08x",unsigned(crc32(0,(const Bytef*)out,p)));
  }
  bool load(const char* base,const char* s){
@@ -38,7 +39,14 @@ struct Journal{
     if(sscanf(s,"|R1/%1d/%6d%n",&language,&hidden,&used)!=2||!used||
        language<0||language>=count(localeNames)||hidden<0)return false;
     s+=used;
-    if(!recent.scan(s)||!manual.scan(s)||strlen(s)!=9||s[0]!='#'||strspn(s+1,"0123456789abcdef")!=8||
+    if(!recent.scan(s)||!manual.scan(s))return false;
+    if(*s=='/'){
+       used=0;
+       if(sscanf(s,"/%2d,%1d%n",&padStep,&handStep,&used)!=2||!used||
+          padStep<0||padStep>14||handStep<0||handStep>4)return false;
+       s+=used;
+    }
+    if(strlen(s)!=9||s[0]!='#'||strspn(s+1,"0123456789abcdef")!=8||
        sscanf(s,"#%8x",&expected)!=1)return false;
     return expected==crc32(0,(const Bytef*)base,s-base);
  }

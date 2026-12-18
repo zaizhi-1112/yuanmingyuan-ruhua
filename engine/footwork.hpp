@@ -16,7 +16,13 @@
        if(d<sq(guest.radius)&&d+1e-7f<(guest.at.xy()-a).mag2())return false;
     }
     auto shape=stance(b-a);
-    return roads.walkLine(a,b,floor,challenge(),.395f,&shape);
+    if(roads.walkLine(a,b,floor,challenge(),.395f,&shape))return true;
+    // Turn the shoulders into the passage without rotating the camera.
+    // The same collision samples still cover the whole path and full height.
+    if((b-a).mag2()<1e-10f||challenge())return false;
+    shape.angle=(b-a).yaw()+90.f;
+    shape.sideways=true;
+    return roads.walkLine(a,b,floor,false,.395f,&shape);
  }
  bool safeHeight(float extra,float crouched)const{
     auto shape=stance({},crouched);float h=body.z-HGT;
@@ -90,26 +96,41 @@
     }
     if(r.brake)stick={};
     if(r.pace){
-       if(stick.y>.18f)r.course=head.f.yaw();
-       r.course=deg(r.course+stick.x*dt*85);
+       if(byHand()){
+          // Follow where the wearer looks while cruising. Ignore unstable
+          // azimuth when looking straight down at a hand or straight up.
+          if(head.f.xy().mag2()>.09f){
+             float desired=head.f.yaw()+stick.x*82.f;
+             float steer=turn(desired,r.course);
+             r.course=deg(r.course+limit(steer*(1-expf(-10*dt)),-150*dt,150*dt));
+          }
+       }else{
+          if(stick.y>.18f)r.course=head.f.yaw();
+          r.course=deg(r.course+stick.x*dt*85);
+       }
        stick=bearing(turn(r.course,head.f.yaw()));
     }
     if(feet.low||bent()>.37f){
        if(r.pace)slowDown();
-       return;
+       boost=0;return;
     }
-    effort(r.pace==2,dt,.078f);
+    // Manual sprint is pressure-controlled. It never latches on release.
+    V2 input=hands[0].stick;
+    bool forward=!r.pace&&!r.brake&&input.y>.54f&&input.y>fabsf(input.x)*.78f;
+    float demand=forward?ease((input.len()-.72f)/.19f):0;
+    if(demand>0)stick=stick.unit()*mix(stick.len(),1.f,demand);
+    effort(r.pace==2||demand>0,dt,.078f,r.pace==2?1.f:demand);
  }
- float effort(bool fast,float dt,float cost){
+ float effort(bool fast,float dt,float cost,float demand=1.f){
     if(fast&&!book.unlimited&&!tired){
-       energy=hi(0.f,energy-cost*dt);restAt=time+.93f;
+       energy=hi(0.f,energy-cost*dt*demand);restAt=time+.93f;
        if(energy<=.0001f)tired=true;
     }
     if(fast&&tired){
        if(feet.run.pace==2)feet.run.pace=1;
        notice.say(time,1.9f,"慢走歇一歇　·　出行里可开无限体力");
     }
-    float goal=fast&&!tired?limit(energy*12,.1f,1.f):0;
+    float goal=fast&&!tired?demand*limit(energy*12,.1f,1.f):0;
     boost=smooth(boost,goal,dt,goal>boost?6.7f:9.8f);return boost;
  }
  bool leapStep(V2 q,V2 dest,float& z){

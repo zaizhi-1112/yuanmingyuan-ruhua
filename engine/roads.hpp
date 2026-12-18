@@ -83,6 +83,16 @@ struct Roads{
     return p.y< -597.242f?2.151f:p.y< -596.964f?2.286f:2.421f;
  }
  static bool study(V2 p){return fabsf(p.x+733.83f)<5.35f&&fabsf(p.y+179.34f)<4.88f;}
+ float paving(int i)const{
+    auto c=refined.find(i);return c?c->paving()*.0625f:0;
+ }
+ float floorAt(int i,V2 p)const{
+    // The upper promenade and the water below occupy the same XY cells.
+    if(p.x>=-817.5f&&p.x<=-785.f&&fabsf(p.y+157.34f)<1.85f){
+       float deck=paving(i);if(deck>0)return deck;
+    }
+    return flooring[2*i]*.0625f;
+ }
  bool wall(V2 p,float low,float high,bool camera=false)const{
     float i=fabsf(p.x+708.21f),j=p.y+594.887f;
     if(camera&&i<1.23f&&j>-.92f&&j<.83f&&low>2.47f&&high<6){
@@ -98,7 +108,7 @@ struct Roads{
     int k=cell(p);if(k<0)return true;
     bool broad=solid(k,low,high);
     if(!broad&&!flooring[2*k+1])return false;
-    float h=flooring[2*k]*.0625f;
+    float h=floorAt(k,p);
     if(low>=h-.005f&&high<h+4){
        if(auto a=refined.find(k))return refined.occupied(*a,p,low-h,high-h);
     }
@@ -117,7 +127,7 @@ struct Roads{
  float level(V2 p)const{
     if(fabsf(p.x-392)<2.17f&&p.y>346&&p.y<356.5f)return .801f+.627f*sinf(PI*sat((p.y-346.019f)/10.423f));
     float h=stair(p);if(h>0)return h;
-    int i=cell(p);float w=pond(p);return i<0?0:w>0?w:flooring[i*2]/16.f;
+    int i=cell(p);float w=pond(p);return i<0?0:w>0?w:floorAt(i,p);
  }
  bool barrier(V2 p)const{
     if(fabsf(p.x-392)<1.95f&&p.y>345.86f&&p.y<356.66f)return false;
@@ -130,7 +140,7 @@ struct Roads{
     return true;
  }
  bool wet(V2 p)const{
-    int i=cell(p);return i>=0&&((!flooring[i*2]&&!flooring[i*2+1])||pond(p)>0);
+    int i=cell(p);return i>=0&&((!floorAt(i,p)&&!flooring[i*2+1])||pond(p)>0);
  }
  static V2 foot(int j){constexpr V2 feet[]={{0,0},{.292f,0},{-.292f,0},{0,.292f},{0,-.292f},{.206f,.206f},{.206f,-.206f},{-.206f,.206f},{-.206f,-.206f}};return feet[j];}
  float step(V2 p)const{
@@ -138,10 +148,16 @@ struct Roads{
     for(int j=1;j<9;j++)h=hi(h,level(p+foot(j)));
     return h;
  }
- float support(V2 p,float feet,float maxStep=.35f)const{
+ float support(V2 p,float feet,float maxStep=.35f,const BodyShape* body=nullptr)const{
     if(feet>5.26f&&feet<6.12f&&study(p))return 5.68f;
     float top=stair(p);if(top&&feet<2.8f&&top<=feet+maxStep+.001f)return top;
     float z=step(p);
+    // A column base just outside the shoulders is not a step. Consult
+    // the actual footprint only if the wide search found an impossible rise.
+    if(body&&z>feet+maxStep){
+       z=level(p);
+       for(int j=1;j<9;j++)z=hi(z,level(p+body->point(j)));
+    }
     for(int j=lo(128,int(floorf((feet+maxStep)*4+.0004f)));j>0&&j*.25f>hi(z+.32f,feet-.51f);j--){
        if(wall(p,j*.25f-.13f,j*.25f-.12f))return j*.25f;
     }
@@ -169,8 +185,16 @@ struct Roads{
     int n=hi(1,(int)ceilf((b-a).len()/.125f));float z=at;
     for(int i=1;i<=n;i++){
        V2 p=a+(b-a)*(float(i)/n);
-       float h=support(p,z,limitStep);
-       if(fabsf(h-z)>limitStep||!fits(p,h,false,maze,body))return false;
+       float h=support(p,z,limitStep,body);
+       if(fabsf(h-z)>limitStep||!fits(p,h,false,maze,body)){
+          if(!body||!body->sideways)return false;
+          // A low trim can appear to be an extra tread and lift the head
+          // into a lintel. Retest on the measured floor within the stride.
+          float base=level(p);
+          for(int j=1;j<9;j++)base=hi(base,level(p+body->point(j)));
+          if(base>=h||h-base>limitStep||fabsf(base-z)>limitStep||!fits(p,base,false,maze,body))return false;
+          h=base;
+       }
        z=h;
     }
     at=z;return true;

@@ -35,7 +35,7 @@ struct Passport{
  bool earn(int i){if(i<0||i>=NumMoments||unlocked[i])return false;unlocked[i]=dirty=true;return true;}
  void tag(int n){if(n>=0&&n<72){if(!seen[n]||last!=n)dirty=true;seen[n]=true;last=n;}}
  float pace()const{return tempo==0?.63f:tempo==1?1.f:1.46f;}
- float turnSize()const{return angle==0?20:angle==1?30:45;}
+ float turnRate()const{return angle==0?55:angle==1?90:135;}
  void encode(char* s)const{
     int n=0;s[n++]='G';s[n++]='5';
     for(bool v:seen)s[n++]=v?'1':'0';
@@ -89,13 +89,13 @@ struct Travel{
  Passport book;Notice notice;
  Roads roads;Footwork feet;Surface surface;RoadIndex network;Mount mount;Spyglass glass;
  float sailLift=0,energy=1,boost=0,restAt=0;bool tired=false;
- Route current,draft;int transport=-1;Planner plan;Rig rig;
+ Route current,draft,excursion;int transport=-1;Planner plan,porter;Rig rig;
  V3 body{},velocity{};
  Pose raw{},head{};
  Palm hands[2]{};
  float time=0,fade=0,speed=0,pace=0,amount=0,walked=0,slew=0;
- float turnDelay=0,clock=0,fold=0,heading=0,at=0,power=0,torque=0,lastPull=-5,lastGlide=-5,lastCall=-4,step=0,cruise=1,nextMark=0;
- bool centered=false,locked=false,won=false,light=false,manual=false,paused=false,changed=false,arrival=false;
+ float angularSpeed=0,clock=0,fold=0,heading=0,at=0,power=0,torque=0,lastPull=-5,lastGlide=-5,lastCall=-4,step=0,cruise=1,nextMark=0;
+ bool centered=false,won=false,light=false,manual=false,paused=false,changed=false,arrival=false;
  bool rowing[2]{};float pullAxis[2]{1,1};float felt[2]{-5,-5};
  struct Pull{
     V3 last{};
@@ -155,7 +155,7 @@ struct Travel{
  bool byHand()const{return hands[0].bare||hands[1].bare;}
  void stopMotion(){
     feet.run.stop();mount.rate=mount.steer=0;boost=0;
-    velocity={};speed=pace=power=torque=slew=0;
+    velocity={};speed=pace=power=torque=slew=angularSpeed=0;
     rowing[0]=rowing[1]=false;
  }
  void sync(const Input& in){
@@ -164,11 +164,11 @@ struct Travel{
  }
  void recenter(float yaw){
     glass.end();feet={};rig.zero(raw,body,yaw);head=rig.pose(raw);
-    fade=1;changed=true;stopMotion();locked=true;
+    fade=1;changed=true;stopMotion();
  }
  void go(const Visit& whereTo,int id,bool keep=true){
     if(keep&&centered&&!touring()&&!challenge())previous=ring>=0?memory:save();
-    mount={};nPeople=0;sailLift=0;ring=-1;mark(id);body=whereTo.p;centered=true;
+    porter.stop();mount={};nPeople=0;sailLift=0;ring=-1;mark(id);body=whereTo.p;centered=true;
     kind=whereTo.air?Air:Land;track=-1;won=false;paused=false;light=false;manual=false;
     at=clock=fold=walked=0;arrival=false;nextMark=time+2.65f;
     recenter(whereTo.yaw);start=save();
@@ -196,7 +196,7 @@ struct Travel{
  void panorama(int i){
     if(i<0||i>=count(panoramas))return;
     if(ring<0)memory=save();
-    mount={};sailLift=0;auto& v=panoramas[i];ring=i;body=v.at.p;mark(v.id);book.earn(Ring);
+    porter.stop();mount={};sailLift=0;auto& v=panoramas[i];ring=i;body=v.at.p;mark(v.id);book.earn(Ring);
     recenter(v.at.yaw);notice.say(time,4.4f,byHand()?"%s　·　翻掌选走入或返回":"%s　·　按 A 走入　·　B 返回",v.name);
  }
  void stepInside(){
@@ -496,7 +496,7 @@ struct Travel{
     float rate=flying()?flyRate*book.pace():mix(1.37f*book.pace(),3.08f,boost);
     if(!flying()&&(feet.low||bent()>.36f))rate=lo(1.06f,rate*.75f);
     V3 wish=addZ(dir,flying()?climb*.74f:0)*rate;
-    velocity+=(wish-velocity)*(1-expf(-dt*(flying()?7.3f:12.f)));
+    velocity+=(wish-velocity)*(1-expf(-dt*(flying()?7.3f:stick.mag2()<.0001f?32.f:12.f)));
     if(velocity.mag2()<.00041f){velocity={};return;}
     V3 delta=velocity*dt;
     if(flying()){
@@ -517,7 +517,7 @@ struct Travel{
           bool supported=canStep(q,q+v,z);
           if(!supported&&!leapStep(q,q+v,z))return false;
           if(supported&&feet.jumping())feet.lastFloor=addZ(q+v,z+HGT);
-          if(supported)feet.tight=stance(v).sideways&&!roads.fits(q+v,z,false,challenge());
+          if(supported)feet.tight=!roads.fits(q+v,z,false,challenge());
           moveTo(addZ(q+v,z+HGT));
           return true;
        };
@@ -540,15 +540,24 @@ struct Travel{
  }
  float centralHeading()const{return centered?head.f.yaw():0;}
  void tick(const Input& in,Response& out,Sound& sound,bool suspend){
-    float dt=in.dt;V2 stick=curve(hands[0].stick),right=curve(hands[1].stick,.23f);
+    float dt=in.dt;V2 stick=curve(hands[0].stick,byHand()?.115f:.18f),right=curve(hands[1].stick,byHand()?.14f:.19f);
     float last=step;V3 p=body;
     posture(dt,right,out,!suspend&&in.focused);
     if(!suspend&&in.focused){
-       if(fabsf(right.x)<.24f)locked=false;
-       if(!locked&&fabsf(right.x)>.63f&&fabsf(right.x)>fabsf(right.y)&&time>=turnDelay){
-          float turnBy=book.turnSize()*(right.x<0?-1.f:1.f);
-          rig.pivot(raw,turnBy);feet.run.course=deg(feet.run.course+turnBy);locked=true;fade=.64f;turnDelay=time+.22f;
-          out.tick(1,.13f,23);sync(in);
+       // Smooth yaw about the eyes. Returning to centre stops it immediately.
+       float axis=right.x;
+       if(fabsf(axis)<.015f || fabsf(axis)<fabsf(right.y)*.53f)axis=0;
+       if(!axis)angularSpeed=0;
+       else{
+          if(angularSpeed*axis<=0){
+             angularSpeed=0;
+             if(!byHand()&&fabsf(axis)>.48f)out.tick(book.controls.swap?0:1,.10f,16);
+          }
+          float elapsed=lo(.04f,dt);
+          angularSpeed=smooth(angularSpeed,axis*book.turnRate(),elapsed,24.f);
+          float turnBy=angularSpeed*elapsed;
+          rig.pivot(raw,turnBy);feet.run.course=deg(feet.run.course+turnBy);
+          sync(in);
        }
        if(ring<0){
           if(sitting()){if(stick.len()>.32f)leaveVehicle();}
@@ -560,14 +569,15 @@ struct Travel{
           }
           nearTick();
        }
-    }else{slowDown();mount.steer=mount.rate=0;boost=0;power=torque=0;rowing[0]=rowing[1]=false;}
+    }else{angularSpeed=0;slowDown();mount.steer=mount.rate=0;boost=0;power=torque=0;rowing[0]=rowing[1]=false;}
     pace=step-last;
     float shift=(body-p).len();
     amount=smooth(amount,dt>0?sat(shift/dt*.78f):0,dt,9.f);
     // Smooth virtual stairs, but preserve all physical vertical movement.
     if(!changed&&(kind==Land||kind==Challenge||kind==OnRoute))
        rig.world.z=smooth(rig.world.z-(body.z-p.z)-feet.applied,body.z,dt,15.6f)+feet.lift();
-    feet.applied=feet.lift();
+    if(!changed&&mounted())rig.world.z+=mount.rise;
+    feet.applied=feet.lift()+(!changed&&mounted()?mount.rise:0);
     sync(in);
  }
 };

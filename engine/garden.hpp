@@ -1,5 +1,6 @@
 #pragma once
 #include "gpu.hpp"
+#include "avenue.hpp"
 #include "park.hpp"
 namespace ru {
 struct Vertex16{U16 x,y,z,tag;};
@@ -19,7 +20,7 @@ struct Bounds{
  bool visible(const Eye& c,float horizon,float factor,float& distance)const{
     V3 v=pos-c.pos;float d=c.f.dot(v),s=r+.12f;
     if(d< -s||d>horizon+s||r<d*factor||fabsf(c.r.dot(v))>d*c.xx+s*sqrtf(1+c.xx*c.xx)||fabsf(c.u.dot(v))>d*c.yy+s*sqrtf(1+c.yy*c.yy))return false;
-    float t=v.len();if(t>horizon+s)return false;
+    float t=v.len();if(t>horizon+s||r<t*factor)return false;
     distance=hi(t*.36f,t-r*.89f);return true;
  }
 };
@@ -101,6 +102,8 @@ struct Model{
        if(m.n){
           auto q=transforms.allocate(m.n);if(!q)return false;
           memcpy(q,items,m.n*sizeof(Instance));
+          if(m.kind>=2&&m.kind<=9)for(U32 i=0;i<m.n;i++)
+             verge::apply(j,i,q[i].center.x,q[i].center.y,q[i].center.z,q[i].radius,q[i].tr.m);
           // Draw aside only the two silk drapes upstairs. The wooden frame stays put.
           if((j==1157||j==1158)&&m.n==1&&fabsf(q->center.y+182.33f)<.07f){
              drape[j-1157]=*q;
@@ -177,7 +180,10 @@ struct Sector{
     if(!n)return;
     const bool tree=a.kind>=2,earth=a.kind==1;
     if(earth&&shadow)return;
-    const float keep=reflection?.0075f*quality:.0012f*lo(1.45f,quality)/zoom;
+    // Resolve the main view by distance. Turning your head or revealing a
+    // busy courtyard should not rebuild the roof you are looking at.
+    float pressure=sat((quality-1.13f)/.73f);
+    const float keep=reflection?.0075f*quality:mix(.00069f,.0015f,pressure)/zoom;
     float factor=shadow?3.8f:reflection?quality*3.f:quality*bias;
     for(U32 k=0;k<a.nRange;k++){
        const Range& range=m.ranges[a.range+k];
@@ -195,27 +201,24 @@ struct Sector{
           if(tree){
              bool bush=a.kind>=6;
              float t=(pose.center-head.pos).len();
-             float D=(shadow?(pose.center.xy()-head.pos.xy()).len():hi(.415f*t,t-pose.radius*.78f))*(bush?1.57f:1)*hi(.93f,sqrtf(quality))/(shadow||reflection?1.f:sqrtf(zoom));
+             float D=(shadow?(pose.center.xy()-head.pos.xy()).len():hi(.415f*t,t-pose.radius*.78f))*(bush?1.57f:1)*sqrtf(quality)*(shadow||reflection?1.f:mix(.79f,1.f,pressure)/sqrtf(zoom));
              int lev=(!shadow&&!reflection&&D<3.55f)?0:D<(shadow?5:reflection?4:15)?1:D<(shadow?22:reflection?18:53)?2:3;
              if(int(a.kind)-(bush?6:2)!=lev)continue;
           }else{
              if(range.type==5){
-                if(d>(shadow?54.f:reflection?89.f:170.f))continue;
-                tier=(shadow||reflection)?0:d<27?2:d<78?1:0;
+                if(d>(shadow?54.f:reflection?89.f:mix(330.f,190.f,pressure)))continue;
+                tier=(shadow||reflection)?0:d<40?2:d<115?1:0;
              }else{
              if(!shadow&&!reflection&&range.type==0){
-                const V3 offset=bound.pos-head.pos;
-                const float cone=sat((head.f.dot(offset)/hi(.05f,offset.len())-.68f)*3.5f);
-                const float scale=lo(factor,hi(1.f,.9f+quality*.18f));
-                d*=scale+(hi(factor,scale)-scale)*(1-cone*.85f);
+                d*=quality<1.05f?.62f:mix(.78f,1.32f,pressure);
              }else if(moving&&!shadow&&!reflection)d*=lo(1.26f,quality*.78f);
              else d*=factor;
              if(earth)tier=d<125?2:d<300?1:0;
-             else if(range.type==0)tier=d<4?7:d<10?6:d<17?5:d<26?4:d<46?3:d<85?2:d<173?1:0;
+             else if(range.type==0)tier=d<4?7:d<10?6:d<17?5:d<26?4:d<53?3:d<106?2:d<236?1:0;
              else if(range.type==3)tier=d<6?5:d<14?4:d<28?3:d<52?2:d<125?1:0;
              else if(range.type==6)tier=0;
              else{
-                if(!moving&&((!shadow&&!reflection&&d>325&&bound.r<d*.016f)||((shadow||reflection)&&d>172&&bound.r<d*.022f)))continue;
+                if(!moving&&((!shadow&&!reflection&&d>505&&bound.r<d*.008f)||((shadow||reflection)&&d>172&&bound.r<d*.022f)))continue;
                 float D=d*(range.type==2?.42f:moving&&!reflection?.35f:1);
                 tier=D<2.6f?0:D<5.5f?1:D<10.3f?2:D<23?3:4;
              }
@@ -234,8 +237,8 @@ struct Sector{
 struct Garden{
  Model model;Batch main,aux;Array<int> fixed,skyline;
  GLuint vao=0,twig=0,noise=0;
- float bias=1.f,quality=1.24f,magnify=1;
- float horizon(float z)const{return lo(3900.f,535.f+hi(0.f,z-6)*4.3f+102.f*(magnify-1));}
+ bool preferSpeed=false;float bias=1.f,quality=1.24f,magnify=1;
+ float horizon(float z)const{return lo(3900.f,mix(1190.f,890.f,sat((quality-1.13f)/.73f))+hi(0.f,z-6)*5.3f+102.f*(magnify-1));}
  bool init(){
     glGenVertexArrays(1,&vao);glBindVertexArray(vao);glEnableVertexAttribArray(0);
     if(!model.load()||!main.init()||!aux.init())return false;
@@ -249,7 +252,7 @@ struct Garden{
  void gather(Batch& b,const Eye& e,int pass,float radius,const Array<Part>& live){
     b.clear();bool shadow=pass==2,mirror=pass==1;
     float far=mirror?114.f+hi(0.f,e.pos.z-6)*4.3f:horizon(e.pos.z);
-    if(!pass&&e.pos.z>=(quality>1.52f?131.f:173.f)*magnify&&skyline.n){
+    if(!pass&&preferSpeed&&e.pos.z>=195.f*magnify&&skyline.n){
        for(int id:skyline){
           auto& m=model.mesh[id];auto& a=model.transforms[m.first];float d=0;
           if(Bounds{a.center,a.radius}.visible(e,far,0,d))b.add(id,model.ranges[m.range].tiers[0],a);
@@ -260,10 +263,7 @@ struct Garden{
     for(int i:fixed)if(!swap||!oldFigure(i))Sector{i}.submit(model,b,e,shadow,mirror,radius,far,quality,bias,nullptr,pass?1.f:magnify);
     if(!shadow)for(const auto& p:live)Sector{p.id}.submit(model,b,e,false,mirror,radius,far,quality,bias,&p,pass?1.f:magnify);
     b.small.upload(model.tiles);
-    if(!pass&&e.pos.z<95){
-       float ratio=b.triangles*sqrtf(quality)/255000;
-       if(ratio>1.28f||ratio<.72f)bias=limit(bias*limit(powf(hi(.02f,ratio),.1f),.986f,1.046f),.88f,1.85f);
-    }
+
  }
  void drop(){
     main.small.drop();aux.small.drop();model.drop();glDeleteVertexArrays(1,&vao);

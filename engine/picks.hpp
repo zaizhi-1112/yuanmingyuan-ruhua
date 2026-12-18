@@ -86,7 +86,7 @@ inline void UI::press(Action key,const Hit& target,int side,Response& reply){
     book.dirty=needSync=true;device.saveBook(book);break;
  case EnterGarden:
     if(!frontDoor)close();
-    enterPark(n==1);checkpoint(true);break;
+    enterPark(n==1,n==0);checkpoint(true);break;
  case ReadSlot:{
     auto saved=n?book.journal.manual:book.journal.recent;
     if(saved.valid()){close();returnTo(saved);checkpoint(true);}
@@ -214,6 +214,11 @@ inline void UI::press(Action key,const Hit& target,int side,Response& reply){
     else v.visit(12);
     v.notice.say(now,4.1f,physical.natural?"指向水面　·　食指捏合唤鱼":"低头看水面　·　按扳机唤鱼");break;
  }
+ case DirectSedan:
+    if(!v.pointSedan(target.point.xy()))v.notice.say(now,2,"轿子过不去，点一处开阔的路面");
+    break;
+ case SwitchSedan:close();v.switchSedan();break;
+ case PauseSedan:close();v.stopGuide("已停下");break;
  case TakeRide:case CourtRide:
     if(v.mount.type==n&&key.op==TakeRide){v.leaveVehicle();close();}
     else if(v.takeRide(n,key.op==CourtRide)){candidate=-1;close();}
@@ -303,6 +308,11 @@ inline void UI::press(Action key,const Hit& target,int side,Response& reply){
     }
     break;
  case PlanTrip:
+    if(chart.mode>=3&&v.draft.n<2&&!v.plan.alive){
+       if(v.takeRide(v.transport,false,v.draft.n?&v.draft.stops[0]:nullptr))close();
+       else{show(Outing);candidate=v.transport;}
+       break;
+    }
     if(chart.mode>=3?v.guideRide():v.launch(v.draft,v.draft.n==1,-1,v.centralHeading()))close();
     else v.notice.say(now,2.43f,"起点较窄，请重新选点");
     break;
@@ -447,15 +457,20 @@ inline Hit UI::aim(int i){
     if(d<target.depth)target={{Settle,seat},d,ray.along(d),seat?"在书案前坐下":"坐上御座"};
  }
  if(target.key.op!=Empty)return target;
- if(v.sitting()||v.mounted())return {};
+ if(v.sitting()||v.mount.horse())return {};
  if(ray.f.z>-.044f||v.flying()||v.kind==OnRoute)return {};
- for(float d=.14f;d<(v.challenge()?8.f:14.f);d+=.114f){
+ for(float d=.14f;d<(v.mount.sedan()?36.f:v.challenge()?8.f:14.f);d+=.114f){
     V3 x=ray.along(d);auto p=x.xy();int k=cell(p);if(k<0)return {};
     float floor=v.roads.level(p);bool water=v.roads.wet(p);
     if((!water&&x.z>floor+.295f&&v.roads.wall(p,x.z-.038f,x.z+.038f))||(v.challenge()&&!v.roads.hallClear(p))){
        if(d>.24f)return {{Blocked},d,x,"前方有阻挡"};
     }
     if(x.z>floor+.036f)continue;
+    if(v.mount.sedan()){
+       if((v.body.xy()-p).len()<.52f)return {};
+       if(water||!v.roads.fits(p,v.roads.step(p)))return {{Blocked},d,x,"换个落点"};
+       return {{DirectSedan},d,addZ(p,floor+.055f),"让轿夫去这里"};
+    }
     if(water){
        V3 tap=addZ(p,floor+.012f);
        if(frame.boat){
@@ -512,10 +527,16 @@ inline void UI::interact(const Input& in,Response& reply){
     else show(Release,false);
     setupPage();return;
  }
- if(in.natural&&!v.book.handsDone&&!fingers.offered&&((mode==Welcome&&pad.stage==0&&!pad.reference&&pad.done<0)||!open())&&
+ if(in.natural&&!v.book.handsDone&&!fingers.offered&&v.book.journal.hidden!=Journal::edition&&((mode==Welcome&&pad.stage==0&&!pad.reference&&pad.done<0)||!open())&&
     in.focused&&(in.hand[0].tracked||in.hand[1].tracked)&&!clip.active())beginBare(true);
- if(!in.natural&&mode==BareGuide&&!v.book.handsDone&&!v.book.guided&&(in.hand[0].tracked||in.hand[1].tracked)){
+ if(!in.natural&&mode==BareGuide&&fingers.offered&&(in.hand[0].tracked||in.hand[1].tracked)){
     fingers.offered=false;learn();
+ }
+ if(fingers.entered&&in.natural&&in.focused&&!open()&&!v.glass.on&&v.kind==Land&&!v.sitting()&&!v.mounted()&&v.ring<0&&
+    !v.book.jumpOnly&&!clip.active()&&in.hand[0].tracked&&!fingers.pendingWalk){
+    if(v.book.journal.hidden!=Journal::edition&&v.time-fingers.since<9.f)
+       v.notice.say(v.time,3.7f,"左手食指捏住走，转头拐弯，松开停。右手点地传送。");
+    fingers.entered=false;
  }
  if(pad.confirmReset&&v.time>pad.timer)pad.confirmReset=false;
  if(in.reset&&in.focused){
@@ -637,7 +658,10 @@ inline void UI::interact(const Input& in,Response& reply){
     }else v.recenter(v.mounted()||v.sitting()?v.heading:v.centralHeading());
  }else if(p.hit(Select)){
     pressedAt=v.time;
-    if(pick.key.op==SetFoot){armed=hand;reply.tick(hand,.16f,27);}
+    if(hand==0&&in.natural&&p.bare&&!open()&&v.kind==Land&&!v.mounted()&&!v.sitting()&&v.ring<0&&!v.book.jumpOnly&&
+       (pick.key.op==SetFoot||pick.key.op==Empty||pick.key.op==Blocked)){
+       fingers.pendingWalk=true;v.stopMotion();v.notice.say(v.time,.51f,"捏住走　·　松开停");
+    }else if(pick.key.op==SetFoot){armed=hand;reply.tick(hand,.16f,27);}
     else if(pick.key.op!=Empty)press(pick.key,pick,hand,reply);
  }else if(!open()&&!v.sailing()&&p.hit(Grab)){
     if(pick.key.op==LiftSilk){silk.grasp(pick.key.arg,hand,p);reply.tick(hand,.22f,26);return;}
@@ -698,7 +722,7 @@ inline void UI::decorate(){
     char line[512];
     const char* mode=v.feet.run.pace==2?(v.mounted()?(v.mount.horse()?"疾驰":"快行"):"跑"):"走";
     phrase(line,sizeof(line),"%s　·　%s",mode,physical.natural?"翻掌停":"回拨停");
-    if(!v.book.unlimited&&v.feet.run.pace==2)phrase(line,sizeof(line),"%s　·　%d%%　·　回拨停",mode,int(v.energy*100+.5f));
+    if(!physical.natural&&!v.book.unlimited&&v.feet.run.pace==2)phrase(line,sizeof(line),"%s　·　%d%%　·　回拨停",mode,int(v.energy*100+.5f));
     banner(line,-24,.74f);
  }
  if(clip.active()){
@@ -711,7 +735,8 @@ inline void UI::decorate(){
  if(!v.rowing[0]&&!v.rowing[1]&&!v.hands[hand].held(Grab)&&chosen.hint&&((chosen.key.op==SetFoot||chosen.key.op==Blocked)?held:v.time-hoveredAt>.197f)){
     float d=limit(chosen.depth*.88f,.64f,2.34f);
     auto at=v.hands[hand].aim.along(d);
-    V3 p=at+up*(.086f*d);
+    if(chosen.key.op==DirectSedan)at=v.head.pos+(chosen.point-v.head.pos).unit()*d;
+    V3 p=at+up*((chosen.key.op==DirectSedan?.145f:.086f)*d);
     float width=measure(chosen.hint,32)+72;
     auto plane=sign(p,v.head,width*d*.00069f,d*.053f);
     page.use(plane,width,76);page.rect({0,0,width,76},ink,34,.91f);
@@ -745,12 +770,12 @@ inline void UI::drawHands(){
  }
  auto& h=v.hands[hand];if(!h.tracked)return;
  auto& target=hit[hand];
- if(!open()&&h.held(Grab)&&(h.bare||v.sailing()))return;
+ if(!open()&&((hand==0&&fingers.pendingWalk)||(h.held(Grab)&&(h.bare||v.sailing()))))return;
  if(!open()&&frame.boat&&target.key.op==Empty)return;
  bool active=target.key.op!=Empty;
  if(open()||v.ring>=0||active||h.held(Select)){
-    U32 col=target.key.op==Blocked?apricot:target.key.op==SetFoot?water:gold;
-    if(target.key.op==SetFoot&&!h.held(Select))brush.bead(target.point,.0074f*target.depth,water,.76f);
+    U32 col=target.key.op==Blocked?apricot:(target.key.op==SetFoot||target.key.op==DirectSedan)?water:gold;
+    if((target.key.op==SetFoot||target.key.op==DirectSedan)&&!h.held(Select)&&!(h.bare&&hand==0&&!v.book.jumpOnly))brush.bead(target.point,.0074f*target.depth,water,.76f);
     else if(target.key.op!=Blocked||h.held(Select)){
        auto ray=h.aim;float reach=target.depth>0?target.depth:1.15f;
        if(palms.state[hand].active){
@@ -772,7 +797,7 @@ inline void UI::drawHands(){
        // the ray so a centred pointer never crosses a character.
        if(target.key.op==Link)brush.lastHand=brush.points.n;
     }
-    if(target.key.op==SetFoot&&h.held(Select)){
+    if(target.key.op==DirectSedan||(target.key.op==SetFoot&&h.held(Select)&&armed==hand)){
        brush.hoop(target.point,east,north,.228f,.036f,water);
        brush.hoop(target.point,east,north,.137f+.033f*sinf(v.time*4),.014f,snow,.87f);
     }

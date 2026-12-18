@@ -2,7 +2,10 @@
 // The walking surface, raycast and actual eye use the same static geometry.
 // Here the sparse blocks cover only the low four metres above a floor.
 struct Clearance{
- struct Cell{U32 id,shape;int key()const{return int(id&0x7fffffffu);}bool soft()const{return (id>>31)!=0;}};
+ struct Cell{U32 id,shape;
+    U32 profile()const{return shape&0xffffffu;}
+    int paving()const{return int(shape>>24);}
+    int key()const{return int(id&0x7fffffffu);}bool soft()const{return (id>>31)!=0;}};
  struct Shape{U32 bits[25];};
  Bytes blob{};
  const Cell* cells=nullptr;
@@ -19,7 +22,7 @@ struct Clearance{
     int cursor=0,last=-1;
     for(int i=0;i<offsets.n;i++){
        while(cursor<n&&cells[cursor].key()<64*i){
-          auto c=cells[cursor++];if(c.shape>=m||c.key()<=last)return false;
+          auto c=cells[cursor++];if(c.profile()>=m||c.key()<=last)return false;
           last=c.key();
        }
        offsets[i]=cursor;
@@ -40,7 +43,7 @@ struct Clearance{
     int key=a.key();
     int x=limit(int((p.x+1380.f)*10)-5*(key%NX),0,4);
     int y=limit(int((610.f-p.y)*10)-5*(key/NX),0,4);
-    return shapes[a.shape].bits[y*5+x];
+    return shapes[a.profile()].bits[y*5+x];
  }
  bool occupied(const Cell& a,V2 p,float loZ,float hiZ)const{
     if(loZ>hiZ||hiZ<0||loZ>=4)return false;

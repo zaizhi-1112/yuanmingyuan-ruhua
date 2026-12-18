@@ -31,6 +31,10 @@ void main(){
 struct FingerRig{
  struct Hand{
     bool active=false;Sleeve sleeve;
+    // Previous pose in the wrist frame, never in garden coordinates.
+    V3 local[26]{};
+    U32 known=0;
+    float gap[26]{};
     float grip=0,trigger=0,scale=1,lift=0,pointing=0;
     V3 joint[5][4]{};
     float transform[16][12]{};
@@ -123,8 +127,10 @@ struct FingerRig{
     s.pointing=s.active?smooth(s.pointing,point?1.f:0.f,dt,19.f):(point?1.f:0.f);
     s.trigger=s.active?smooth(s.trigger,trigger,dt,27):trigger;
     s.grip=s.active?smooth(s.grip,grip,dt,25):grip;
-    auto& f=h.fingers;
-    V3 const* q=f.at;
+    Fingers filtered=h.fingers;
+    auto& f=filtered;
+    V3* q=f.at;
+    if(!s.active||!h.bare)s.known=0;
     float size=h.bare?limit((q[MiddleBase]-q[Wrist]).len()/.097f,.77f,1.2f):1;
     s.scale=s.active?smooth(s.scale,size,dt,12):size;
     s.active=true;
@@ -136,12 +142,33 @@ struct FingerRig{
        base.u=x.cross(y).unit()*sign;
        base.f=base.u.cross(x).unit()*sign;
        base.r=x;
+       // Smooth small landmark flicker only. A moving wrist, a camera
+       // turn and a teleport must all carry the hand without a frame of lag.
+       for(int j=2;j<26;j++){
+          U32 bit=1u<<j;
+          if(!f.has(j)){
+             s.gap[j]+=dt;
+             if((s.known&bit)&&s.gap[j]<.095f){
+                q[j]=base.pos+base.vector(s.local[j])*s.scale;
+                f.valid|=bit;
+             }else s.known&=~bit;
+             continue;
+          }
+          V3 next=base.local(q[j]-base.pos)*(1/s.scale);
+          if(s.known&bit){
+             float span=(next-s.local[j]).len();
+             float follow=mix(26.f,137.f,ease((span-.001f)/.015f));
+             next=between(s.local[j],next,1.f-expf(-follow*dt));
+          }
+          s.gap[j]=0;s.known|=bit;s.local[j]=next;
+          q[j]=base.pos+base.vector(next)*s.scale;
+       }
     }else{
        V3 y=between(base.f,h.aim.f,mix(.61f,.89f,s.pointing)).unit();
        V3 u=base.r.cross(y).unit();
        if(u.mag2()<.74f){y=base.f;u=base.u;}
        V3 x=y.cross(u);
-       float bank=mix(.85f,.55f,s.pointing)*sign;
+       float bank=mix(.61f,.37f,s.pointing)*sign;
        base.u=x*sinf(bank)+u*cosf(bank);
        base.f=y;base.r=y.cross(base.u)*sign;
        base.pos=h.handle.pos-base.f*.059f+base.u*.014f;
@@ -205,6 +232,8 @@ struct FingerRig{
              // Keep the pads separated during the approach. Their slightly
              // elliptical ends roll into contact only at the end of the pinch.
              float roll=mix(.00023f,-.00045f,ease((separation-.011f)/.008f));
+             // The thumb rolls further onto its pad when reaching the middle finger.
+             if(tip==MiddleTip)roll+=.00060f*ease((.021f-separation)/.007f);
              float correction=limit((d.len()-rt-rf+roll*s.scale)*.5f,-.0055f*s.scale,.0073f*s.scale);
              contact=d.unit()*(correction*ease((.032f-separation)/.018f));
           }
@@ -213,7 +242,10 @@ struct FingerRig{
     for(int k=0;k<5;k++){
        const int first=(k?2+k*5:2);
        auto v=bind[k];auto target=s.joint[k];
-       float curl=k==1?lo(.9f,mix(.178f,.022f,s.pointing)+.63f*s.trigger+.09f*s.grip):(.27f+.024f*k)+.574f*s.grip;
+       // From index to little finger the relaxed hand closes progressively.
+       const float rest[]={0,.175f,.237f,.301f,.353f};
+       float curl=k==1?lo(.88f,mix(rest[1],.028f,s.pointing)+.60f*s.trigger+.08f*s.grip):
+          mix(rest[k],.795f+.027f*k,s.grip);
        float angle[]={.79f,2.09f,2.98f};
        target[0]=originalBase.pos+originalBase.vector(v[0])*s.scale;
        if(h.bare&&f.has(first)){
@@ -226,18 +258,47 @@ struct FingerRig{
        for(int m=1;m<=3;m++){
           V3 d=v[m]-v[m-1];
           if(h.bare&&f.has(first+m)){
+             // Unreliable knuckles should not kink the shaft in a missing
+             // segment. Interpolate to the visible tip inside the same ray.
              V3 limb=q[first+m]-target[m-1];
              float length=limb.len(),natural=d.len()*s.scale;
-             if(length>natural*.31f&&length<natural*2.23f){
-                target[m]=q[first+m];continue;
+             if(length>natural*.22f&&length<natural*2.23f){
+                // The tracked knuckles sometimes coincide or swap places.
+                // Limit stretch and keep non-thumb joints on a flexion arc.
+                auto axis=limb*(1/length);
+                if(k&&m>1){
+                   auto prev=(target[m-1]-target[m-2]).unit();
+                   float cosine=axis.dot(prev);
+                   if(cosine<-.10f){
+                      auto tangent=(axis-prev*cosine).unit();
+                      axis=tangent.mag2()>.9f?(tangent*.995f-prev*.10f):prev;
+                   }
+                }
+                target[m]=target[m-1]+axis*limit(length,natural*.56f,natural*(k?1.49f:1.68f));
+                continue;
+             }
+          }
+          if(h.bare&&m<3&&f.has(first+3)){
+             V3 end=q[first+3]-target[m-1];
+             V3 along=end.unit();
+             V3 back=originalBase.u-along*originalBase.u.dot(along);
+             float span=(v[3]-v[m-1]).len();
+             float part=limit(d.len()/hi(.001f,span),.15f,.82f);
+             if(end.len()>.005f){
+                float arch=lo(.018f*s.scale,hi(0.f,span*s.scale-end.len())*.45f);
+                target[m]=target[m-1]+end*part+back*arch;
+                continue;
              }
           }
           if(!k){
-             float across=.32f+.53f*s.grip;
+             float across=.094f+.682f*s.grip;
              V3 a={-.005f+.017f*(m-1),.020f,-.016f};
              d=(d*(1-across)+a*across).unit()*d.len();
           }else{
              float c=angle[m-1]*curl;
+             // In a loose grip the four rays converge towards the scaphoid.
+             float adduct=(.051f-.042f*k)*ease(curl/.43f);
+             d.x+=adduct*d.y;
              d={d.x*(1-.75f*curl),d.y*cosf(c)+d.z*sinf(c),-d.y*sinf(c)+d.z*cosf(c)};
           }
           target[m]=target[m-1]+originalBase.vector(d)*s.scale;

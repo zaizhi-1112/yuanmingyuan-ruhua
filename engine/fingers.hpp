@@ -89,7 +89,10 @@ struct Pinches{
     out.pull=sat((.049f-index)/.032f);out.squeeze=sat((.049f-middle)/.032f);
     if(held==Grab){
        V3 shift=basis.local(grip.pos-start);
-       V2 axis{shift.x/.103f,side?shift.z/.109f:shift.y/.112f};
+       // Horizontal motion needs only a small wrist movement. Ignore
+       // incidental height changes while turning, retain deliberate crouch.
+       V2 axis{shift.x/(side?.066f:.080f),side?shift.z/.109f:shift.y/.080f};
+       if(side&&fabsf(axis.x)>fabsf(axis.y)*.88f)axis.y=0;
        out.stick=axis*(1.f/hi(1.f,axis.len()));
     }
     return true;

@@ -35,7 +35,9 @@ inline bool UI::returnTo(Bookmark spot){
        if(fabsf(ground-floor)<.45f){floor=ground;p.z=floor+HGT;}
        else if(!(Roads::study(p.xy())&&fabsf(floor-5.68f)<.08f))floor=-1;
     }
-    if(floor>=0&&v.roads.fits(p.xy(),floor,air)){
+    BodyShape turned{HGT+.123f,yaw+90.f,true};
+    if(floor>=0&&(v.roads.fits(p.xy(),floor,air)||
+       (!air&&v.roads.fits(p.xy(),floor,false,false,&turned)))){
        v.go({p,yaw,0,air?1:0},spot.site,false);exact=true;
     }
  }
@@ -45,7 +47,7 @@ inline bool UI::returnTo(Bookmark spot){
 }
 inline void UI::checkpoint(bool flush){
  auto& b=v.book;
- if(enteredPark&&v.centered&&mode!=Welcome&&mode!=BareGuide&&!pad.inBook&&!pad.observing){
+ if(enteredPark&&!afterPractice.valid()&&v.centered&&mode!=Welcome&&mode!=BareGuide&&!pad.inBook&&!pad.observing){
     auto now=location();
     if(now.valid()){
        auto& last=b.journal.recent;
@@ -59,15 +61,28 @@ inline void UI::checkpoint(bool flush){
  nextBookmark=v.time+10;
  if(flush&&b.dirty)library.platform.saveBook(b);
 }
-inline void UI::enterPark(bool fresh){
+inline void UI::enterPark(bool fresh,bool train){
  auto& b=v.book;
  frontDoor=false;pages=0;rememberBoard=false;mode=Outside;drag={};guardSticks=true;
  enteredPark=true;nextBookmark=v.time+10;
- if(fresh){hanging=waiting=-1;v.visit(where("wanfang"));v.book.gardenTime=GardenTime{};fountain=true;}
- else if(b.guided||b.handsDone)returnTo(b.journal.recent);
- if(physical.natural&&!b.handsDone)beginBare(true);
- else if(!physical.natural&&!b.guided)learn();
- else {v.book.briefed=true;v.book.dirty=true;}
+ afterPractice={};
+ if(train&&b.journal.recent.valid()){
+    // Always practise on dry ground, even after leaving a boat or a flight.
+    afterPractice=b.journal.recent;v.visit(where("wanfang"));
+ }else if(fresh){hanging=waiting=-1;v.visit(where("wanfang"));v.book.gardenTime=GardenTime{};fountain=true;}
+ else if(b.journal.recent.valid())returnTo(b.journal.recent);
+ if(train&&physical.natural){
+    beginBare(true);fingers.step=b.journal.handStep;fingers.needOpen=true;
+ }else if(train){
+    learn();
+    int resume=b.journal.padStep;
+    if(resume){
+       pad.stage=resume-1;Response quiet{};
+       preference({SkipStep},0,quiet);
+    }
+ }else{
+    fingers.offered=true;b.briefed=b.dirty=true;
+ }
  needSync=true;
 }
 inline void UI::languageButton(Rect r){
@@ -121,7 +136,7 @@ inline void UI::arrivalPage(){
        }else page.text("暂无存档",x+25,555,36,skyblue,0,604);
        buttonAt({x+18,614,628,99},i?"读取手动存档":"继续上次游园",{ReadSlot,i},Chosen,34,slot.valid());
     }
-    buttonAt({44,782,403,100},"版本说明",{Open,Release},Plain,34);
+    buttonAt({44,782,403,100},"新手教程",{Open,Release},Plain,34);
     buttonAt({462,782,386,100},"从头入园",{EnterGarden,1},Plain,33);
     buttonAt({863,782,531,100},confirmSlot>v.time?"再次点选以覆盖":"保存当前位置",{WriteSlot},Accent,34);
     return;
@@ -129,35 +144,44 @@ inline void UI::arrivalPage(){
  page.rect({0,0,1440,918},base,39,.99f);
  page.rect({48,42,10,58},apricot,5);
  page.text("圆明园入画",82,67,52,bright,0,505);
- page.text("版本说明  ·  1.1.2",606,70,32,skyblue,0,434);
+ page.text("新手教程  ·  1.1.5",606,70,32,skyblue,0,434);
  languageButton({1062,28,333,84});
- page.text("欢迎来到 1786 年的初夏！跟着教程熟悉操作，就可以出发了。",53,157,32,snow,0,1332);
- const int scene[]={12,31,42};
- const char* title[]={"万方安和 · 对照古画","泛舟漫步 · 亲手划桨","海晏堂 · 从正午到夜里"};
+ page.text(physical.natural?"左手食指捏住走，转头拐弯，松开停。右手点地传送。":"左摇杆轻推走、推到底跑。右摇杆左右推，持续转身，松开就停。",53,157,34,water,0,1332);
+ const char* title[]={"手势走路","自动走","舟马出行"};
  const char* detail[]={
-   "按下左摇杆打开游园册，进入「诸景图册 → 古画」，选《万方安和》，点「挂在身旁」。放大《圆明园四十景图》选出的 7 幅画和全套 20 幅西洋楼铜版画，和眼前的园景对着看。",
-   "选「泛舟漫步」。上船后，两手各握一支桨，一起向后划。船过桥时，记得回头看一眼。",
-   "在「园中时辰」选「正午」，点「去海晏堂看喷水」。翻到《海晏堂西面》，看十二兽首一齐喷水。时间停在 12 点，水还在流。再拨到夜里，看看池边的提灯人和船头的小灯。"};
- float y=201;
+   "左手拇指和食指捏住半秒，转头拐弯，松开停。想传送就用右手食指和拇指点地。",
+   "掌心朝自己停一下，点「自动走」。转头拐弯，再翻掌停下。",
+   physical.natural?"选好就从附近出发。骑马时左手中指捏住前推疾驰，翻掌选跳跃。坐轿时食指捏合指路，翻掌选回原路线。":"无需选点。骑马时左摇杆推到底疾驰，按 A 跳跃。坐轿时用扳机点地指路，有路线时按 A 切回自动。"};
  for(int i=0;i<3;i++){
-    float h=i==1?142:189;
-    page.photo({49,y,242,h-12},i==1?library.find("v-wanfang-5"):siteArt(scene[i]),18);
-    page.text(title[i],322,y+22,33,gold,0,1050);
-    page.paragraph(i==0&&physical.natural?"翻掌打开游园册，进入「诸景图册 → 古画」，选《万方安和》，点「挂在身旁」。这里有 7 幅清宫绘画和 20 幅西洋楼铜版画，可以放大对照。":detail[i],323,y+66,1057,29,i==1?2:4,snow,1.21f);
-    y+=h;
+    float y=209+171.f*i;
+    if(i==2)page.photo({49,y,242,147},library.find("mount0"),18);
+    else{
+       page.rect({49,y,242,147},dusk,18);
+       // Draw the pinch and the open palm at the same scale as the menu.
+       page.rect({134,y+54,78,72},water,30);
+       for(int k=0;k<4;k++){
+          float top=y+(k==0&&!i?43:k==1?14:k==3?37:23);
+          page.rect({134+20.f*k,top,17,y+77-top},k||i?water:gold,8);
+       }
+       page.line({145,y+103},{105,y+63},17,i?water:gold);
+       if(!i){page.line({105,y+63},{139,y+43},17,gold);page.disk(141,y+43,12,snow);}
+    }
+    page.text(title[i],322,y+20,35,gold,0,1050);
+    page.paragraph(detail[i],323,y+59,1057,30,3,snow,1.16f);
  }
  bool muted=journal.hidden==Journal::edition;
  bool hot=zone({43,729,683,63},{MuteNotes});
  page.rect({57,743,35,35},muted||hot?water:skyblue,8);
  if(!muted)page.rect({60,746,29,29},base,6);
  else {page.line({65,760},{72,768},4,ink);page.line({72,768},{84,753},4,ink);}
- page.text("下次不再显示",110,760,31,hot?water:snow,0,597);
- page.text("三园 72 景 · 手柄与手势 · 离线游园",1380,760,28,skyblue,1,645);
+ page.text("下次打开不再提示",110,760,31,hot?water:snow,0,597);
+ page.text(physical.natural?"已识别手势":"放下手柄，在眼前张开双手",1380,760,30,physical.natural?water:skyblue,1,645);
  if(frontDoor){
-    bool previous=journal.recent.valid()&&(b.guided||b.handsDone);
-    if(previous)buttonAt({44,801,453,85},"从头入园",{EnterGarden,1},Plain,33);
-    buttonAt({previous?513.f:44.f,801,previous?881.f:1350.f,85},
-       previous?"继续上次游园":physical.natural?!b.handsDone?"开始手势练习":"进入园中":!b.guided?"开始手柄练习":"进入园中",{EnterGarden,0},Accent,36);
+    bool previous=journal.recent.valid();
+    if(previous)buttonAt({44,801,262,85},"从头入园",{EnterGarden,1},Plain,32);
+    buttonAt({previous?319.f:44.f,801,previous?608.f:883.f,85},
+       physical.natural?(journal.handStep?"继续手势练习":"开始手势练习"):(journal.padStep?"继续手柄练习":"开始手柄练习"),{EnterGarden,0},Accent,36);
+    buttonAt({941,801,453,85},previous?"继续上次游园":"直接入园",{EnterGarden,2},Chosen,33);
  }else buttonAt({44,801,1350,85},"返回",{Back},Accent,36);
 }
 }

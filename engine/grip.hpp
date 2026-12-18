@@ -57,12 +57,14 @@ void main(){
  vec3 noise=texture(grains,vec2(local.x+local.z*.29,local.y+local.z*.74)*10.).rgb;
  if(piece==0){
     float ao=finish.r,blush=finish.g,nail=finish.b;
-    vec3 skin=mix(vec3(.979,.756,.586),vec3(.955,.598,.461),blush);
-    skin+=vec3(.029,-.043,-.05)*max(0.,.89-ao);
-    skin=mix(skin,vec3(.981,.766,.678),nail);
-    float grain=.031*(noise.r-.5);
-    mat=skin*(.779+.178*diffuse+.060*norm.z+grain)+vec3(.074,.06,.036)*pow(rim,3.);
-    mat+=pow(gloss,28.)*(.045+nail*.147);
+    vec3 skin=mix(vec3(.948,.798,.694),vec3(.90,.516,.443),blush);
+    skin+=vec3(.014,-.058,-.05)*max(0.,.94-ao);
+    float freeEdge=smoothstep(.949,.998,ao);
+    skin=mix(skin,mix(vec3(.943,.643,.611),vec3(.994,.889,.818),freeEdge),nail);
+    float grain=.026*(noise.r-.5);
+    vec3 ambient=mix(vec3(.575,.545,.559),vec3(.95,.938,.901),smoothstep(-.73,.97,diffuse));
+    mat=skin*(ambient+.049*norm.z+grain)+vec3(.077,.058,.049)*rim*rim;
+    mat+=pow(gloss,31.)*(.015+nail*.165);
     mat*=ao*mix(.86,1.,smoothstep(-.085,-.062,local.y));
  }else if(piece==1||piece==4){
     float g=texture(grains,vec2(local.x*.32,(local.y+local.z*.84)*7.+.03*noise.g)).r;

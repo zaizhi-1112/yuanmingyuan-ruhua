@@ -472,7 +472,7 @@ vec3 skyColour(vec3 dir){
  return c;
 }
 vec3 aerial(vec3 col,vec3 d,float dist){
- float density=mix(.00116,.00029,smoothstep(62.,300.,eye.z));
+ float density=mix(.00074,.00023,smoothstep(62.,300.,eye.z));
  float fog=1.-exp2(-1.31*density*dist*inversesqrt(max(1.,opticalPower)));
  fog=max(fog,smoothstep(.76*hazy,hazy,dist));
  if(eye.z>65.){
@@ -538,7 +538,7 @@ vec3 skyColour(vec3 dir){
  return c;
 }
 vec3 aerial(vec3 col,vec3 d,float dist){
- float density=mix(.00116,.00029,smoothstep(62.,300.,eye.z));
+ float density=mix(.00074,.00023,smoothstep(62.,300.,eye.z));
  float fog=1.-exp2(-1.31*density*dist*inversesqrt(max(1.,opticalPower)));
  fog=max(fog,smoothstep(.76*hazy,hazy,dist));
  if(eye.z>65.){
@@ -843,7 +843,7 @@ vec3 skyColour(vec3 dir){
  return c;
 }
 vec3 aerial(vec3 col,vec3 d,float dist){
- float density=mix(.00116,.00029,smoothstep(62.,300.,eye.z));
+ float density=mix(.00074,.00023,smoothstep(62.,300.,eye.z));
  float fog=1.-exp2(-1.31*density*dist*inversesqrt(max(1.,opticalPower)));
  fog=max(fog,smoothstep(.76*hazy,hazy,dist));
  if(eye.z>65.){
@@ -949,7 +949,7 @@ vec3 skyColour(vec3 dir){
  return c;
 }
 vec3 aerial(vec3 col,vec3 d,float dist){
- float density=mix(.00116,.00029,smoothstep(62.,300.,eye.z));
+ float density=mix(.00074,.00023,smoothstep(62.,300.,eye.z));
  float fog=1.-exp2(-1.31*density*dist*inversesqrt(max(1.,opticalPower)));
  fog=max(fog,smoothstep(.76*hazy,hazy,dist));
  if(eye.z>65.){
