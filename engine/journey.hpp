@@ -5,10 +5,26 @@
 #include "spyglass.hpp"
 #include "path.hpp"
 #include "sound.hpp"
+#include "bookmark.hpp"
 namespace ru {
 enum Experience{Crossing,Stroke,Carp,Waterworks,Maze,Sky,Meeting,Lid,Ring,FramePhoto,Reel,Itinerary,NumMoments};
 static constexpr const char* impressions[]={"上船","亲手划桨","唤锦鲤","唤醒水法","黄花寻亭","俯瞰三园","问候园中人","揭开茶盖","重回原景","留下照片","看短片","自定路线"};
 struct Passport{
+ Journal journal{};
+ void store(char (&out)[Journal::capacity])const{encode(out);journal.attach(out);}
+ bool restore(const char* text){
+    journal={};
+    if(!text||strlen(text)>=Journal::capacity)return false;
+    auto suffix=strchr(text,'|');
+    if(!suffix)return parse(text);
+    char original[144]{};
+    if(suffix-text>=int(sizeof(original)))return false;
+    memcpy(original,text,suffix-text);
+    if(!parse(original))return false;
+    Journal saved{};
+    if(saved.load(text,suffix))journal=saved;
+    return true;
+ }
  bool seen[72]{},unlocked[NumMoments]{};
  int role=5,tempo=1,quality=0,angle=1,last=31;
  bool jumpOnly=false,shade=true,labels=true,sound=true,buzz=true,briefed=false;
@@ -61,9 +77,9 @@ struct Passport{
  }
 };
 struct Notice{
- char line[216]{};float until=0;
- void say(float time,float seconds,const char* fmt,...){
-    va_list arg;va_start(arg,fmt);vsnprintf(line,sizeof(line),fmt,arg);va_end(arg);
+ char line[512]{};float until=0;
+ template<class... A> void say(float time,float seconds,const char* fmt,A...args){
+    phrase(line,sizeof(line),fmt,args...);
     until=time+seconds;
  }
 };

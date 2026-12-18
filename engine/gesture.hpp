@@ -91,8 +91,8 @@ inline void UI::barePage(){
  if(mode==PalmMenu){
     bool onFoot=!v.mounted()&&!v.sitting()&&!v.touring()&&!v.flying()&&v.ring<0;
     bool autoGo=(onFoot&&!v.book.jumpOnly)||v.mounted();
-    page.text("掌上游园",48,66,47,snow);
-    page.text("翻掌返回",311,68,30,skyblue);
+    page.text("掌上游园",48,66,47,snow,0,247);
+    page.text("翻掌返回",311,68,30,skyblue,0,413);
     buttonAt({742,27,193,81},"手势练习",{HandChoice,10},Quiet,31);
     buttonAt({954,27,193,81},"收起",{Close},Chosen,34);
     auto cell=[&](int j,const char* title,Action act,Style style=Plain,bool ready=true){
@@ -137,15 +137,15 @@ inline void UI::barePage(){
  static constexpr const char* names[]={"捏合点选","移动面板","用手控制方向","翻掌呼出菜单"};
  static constexpr const char* hints[]={"用一只手指向右边的花，再让食指和拇指轻碰一下。","指向下方的横条，食指和拇指捏住，拖到舒服的位置再松开。","中指和拇指捏住。左手往前推，或右手往旁边挪，再松开。","张开手，把手掌转向自己，停一下。左右手都可以。"};
  static constexpr const char* extra[]={"游园时，指向平地捏住，松开就能到那里。","捏住时可以把整块面板挪开，松开后留在原处。","走路时松手就停。右手上下挪动还可以蹲下或起身。","游园时翻掌打开快捷菜单，已经打开面板时翻掌返回。"};
- page.text("手势练习",48,64,40,snow);
+ page.text("手势练习",48,64,40,snow,0,207);
  for(int i=0;i<4;i++){
     page.rect({276+i*83.f,60,69,9},i<=n?water:border,4);
  }
  buttonAt({986,28,240,80},"直接入园",{HandChoice,6},Chosen,34);
  page.rect({45,132,1181,2},border);
- page.text(names[n],57,218,54,gold);
- page.paragraph(hints[n],58,288,636,39,3);
- page.paragraph(extra[n],58,459,636,31,2);
+ page.text(names[n],57,218,54,gold,0,659);
+ page.paragraph(hints[n],58,288,636,37,3);
+ page.paragraph(extra[n],58,465,636,31,2);
  float x=963,y=346;
  bool on=zone({755,174,415,344},{HandChoice,0},n==0);
  page.rect({755,174,415,344},on?cool:dusk,42);
@@ -155,20 +155,20 @@ inline void UI::barePage(){
        page.disk(x+cosf(a)*58,y-21+sinf(a)*58,36,on?apricot:0xec9585);
     }
     page.disk(x,y-21,38,gold);
-    page.text(on?"轻捏一下":"点亮这朵花",x,472,32,on?water:snow,.5f);
+    page.text(on?"轻捏一下":"点亮这朵花",x,472,32,on?water:snow,.5f,390);
  }else if(n==1){
     page.rect({840,229,246,149},satin,22);
     page.rect({885,401,156,18},drag.owner>=0?water:gold,9);
-    page.text(drag.owner>=0?"移动后松开":"拖动面板下方横条",x,475,32,water,.5f);
+    page.text(drag.owner>=0?"移动后松开":"拖动面板下方横条",x,475,32,water,.5f,410);
  }else if(n==2){
     V2 p=f.side>=0?physical.hand[f.side].stick:V2{};
     page.disk(x,y-24,115,satin);page.disk(x,y-24,58,cool);
     page.disk(x+p.x*98,y-24-p.y*98,26,f.amount>=.44f?water:gold);
-    page.text(f.amount>=.44f?"现在松手":f.held?"再挪动一点":"捏住后移动光点",x,475,32,water,.5f);
+    page.text(f.amount>=.44f?"现在松手":f.held?"再挪动一点":"捏住后移动光点",x,475,32,water,.5f,410);
  }else{
     float q=hi(physical.hand[0].fingers.facing,physical.hand[1].fingers.facing);
     page.disk(x,y-23,108,cool);page.disk(x,y-23,26+q*76,water);
-    page.text("掌心朝向自己",x,475,32,water,.5f);
+    page.text("掌心朝向自己",x,475,32,water,.5f,410);
  }
  buttonAt({47,574,227,83},"上一步",{HandChoice,5},Quiet,33,n>0);
  page.text("松开手指后再试下一次",635,617,31,skyblue,.5f,546);
@@ -181,7 +181,7 @@ inline void UI::bareHint(){
        auto pos=h.handle.pos+up*.122f;auto q=sign(pos,v.head,.145f,.036f);
        page.use(q,435,108);page.rect({0,0,435,108},ink,48,.96f);
        page.rect({27,78,382*h.fingers.facing,8},water,4);
-       page.text(open()?"翻掌返回":"掌上游园",218,41,52,snow,.5f);
+       page.text(open()?"翻掌返回":"掌上游园",218,41,52,snow,.5f,410);
     }
  }
 }

@@ -19,7 +19,7 @@ inline void UI::optics(const Input& in,Response& out){
     if(pad.observing){
        show(Welcome,false);
        if(pad.axis>.025f)graduate(left?0:1,out);
-       else snprintf(pad.prompt,sizeof(pad.prompt),"再按 Y 举镜，上下推右摇杆试试放大和缩小，然后按 B 放下。");
+       else phrase(pad.prompt,sizeof(pad.prompt),"再按 Y 举镜，上下推右摇杆试试放大和缩小，然后按 B 放下。");
     }
     setupPage();return;
  }
@@ -58,8 +58,8 @@ inline void UI::dial(){
  };
  cross({1,0});cross({0,1});cross({-1,0});cross({0,-1});
  if(v.time-lens.stamped<.21f)page.disk(860,860,17,bright,.52f);
- char line[164];
- snprintf(line,sizeof(line),"%.1f ×",lens.power);
+ char line[512];
+ phrase(line,sizeof(line),"%.1f ×",lens.power);
  page.rect({615,1373,490,82},ink,37,.83f);
  page.text(line,648,1414,40,gold,0,153);
  page.line({817,1414},{1061,1414},6,border);

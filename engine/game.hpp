@@ -57,7 +57,7 @@ struct Game: UI{
     if(!library.setup()||!page.init()||!brush.ready()||!grips.setup()||!palms.load()||!clay.load())return false;
     if(!v.roads.read()||!chart.prepare(v.roads)||!painter.setup()||!bezel.setup()||!people.read(painter.garden.model))return false;
     if(!sound.setup())return false;
-    library.platform.readBook(v.book);
+    library.platform.readBook(v.book);localeIndex=v.book.journal.language;
     clip.lastLength=library.platform.recordLast();
     sound.enabled=v.book.sound;live=true;
     logMessage("三园已载入 %.3f 秒",seconds()-started);
@@ -73,7 +73,7 @@ struct Game: UI{
        pad.peek=0;clip.rolling=false;sound.mixdown.recording.listen(false);
        armed=-1;if(pad.observing)show(Welcome,false);
        dialOwner=-1;grips.reset();palms.reset();v.glass.end();v.stopMotion();v.stopGuide("已中断行程，可以自行接手");tea.owner=-1;silk.owner=-1;drag={};pad.pair=-1;pad.grasp=-1;rescue=0;
-       if(v.book.dirty||v.book.gardenTime.rate)library.platform.saveBook(v.book);
+       checkpoint(true);
     }
  }
  void compose(const Input& in){
@@ -102,7 +102,7 @@ struct Game: UI{
     Input in=raw;prepareInput(raw,in);
     rate=in.rate;eyeWidth=in.eyeWidth;eyeHeight=in.eyeHeight;
     library.advance();camera.next(v,library.platform);v.begin(in);
-    if(in.focused&&!in.reset&&v.ring<0&&mode!=Watch&&mode!=Welcome&&mode!=BareGuide&&!film.active){
+    if(enteredPark&&in.focused&&!in.reset&&v.ring<0&&mode!=Watch&&mode!=Welcome&&mode!=BareGuide&&!film.active){
        auto& h=v.book.gardenTime;
        int prev=h.face();int before=h.minute()/60;
        h.advance(in.dt);
@@ -125,7 +125,7 @@ struct Game: UI{
        else{in.hand[0].stick={};in.hand[1].stick.y=0;v.locked=false;}
        v.sync(in);
     }
-    v.tick(in,out,sound,v.glass.on||(open()&&!lesson)||armed>=0||waiting>=0||camera.phase==1);
+    v.tick(in,out,sound,!enteredPark||v.glass.on||(open()&&!lesson)||armed>=0||waiting>=0||camera.phase==1);
     grips.pose(v,!open()&&in.focused&&!in.reset,in.dt);
     silk.move(v,in.dt,!open()&&in.focused&&v.ring<0&&!in.reset,out);
     compose(in);
@@ -134,6 +134,7 @@ struct Game: UI{
        if(v.changed){painter.reset();sound.next=0;}
        compose(in);
     }
+    if(enteredPark&&!open()&&in.focused&&v.time>=nextBookmark)checkpoint(false);
     if(v.book.dirty&&v.time>=nextSave){library.platform.saveBook(v.book);nextSave=v.time+1.84f;}
     if(!v.book.buzz)out.buzz[0]=out.buzz[1]=0;
     for(int i=0;i<2;i++)both[i]=v.rig.map(in.eyes[i]);
@@ -216,7 +217,7 @@ struct Game: UI{
  }
  void drop(){
     v.endPlan();live=false;
-    if(v.book.dirty||v.book.gardenTime.rate)library.platform.saveBook(v.book);
+    checkpoint(true);
     clip.drop(library.platform,sound.mixdown.recording);
     sound.mixdown.drop();people.drop();film.drop(library.platform);
     reading.drop();chart.drop();camera.drop();library.drop();page.drop();brush.drop();grips.drop();palms.drop();clay.drop();bezel.drop();painter.drop();

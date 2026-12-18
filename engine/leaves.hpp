@@ -1,27 +1,28 @@
 #pragma once
 namespace ru {
 inline void UI::deck(){
- char txt[156];auto& s=places[chosen];
- snprintf(txt,sizeof(txt),"已到 %d / 72 处",v.book.total());headerText("游园册",pad.inBook?"手柄练习　8 / 15":nullptr);
+ char txt[512];auto& s=places[chosen];
+ phrase(txt,sizeof(txt),"已到 %d / 72 处",v.book.total());headerText("游园册",pad.inBook?"手柄练习　8 / 15":nullptr);
  if(pad.inBook){
     page.photo({43,166,488,287},siteArt(chosen),20);
     page.rect({43,372,488,82},ink,12,.88f);
     page.text(v.label(),69,413,42,snow,0,434);
     page.text(s.region,51,511,34,skyblue,0,467);
-    page.text("游园册已打开",51,593,46,water);
+    page.text("游园册已打开",51,593,46,water,0,467);
     page.paragraph("游园时在这里选景点、找船、看地图，也能改键。",51,670,464,33,3,snow,1.4f);
     page.rect({564,165,831,704},dusk,30);
-    page.text("第 8 步　收起游园册",980,227,49,bright,.5f);
-    page.text("按右手 B 或左手 Y，选上面的字母键",980,304,35,snow,.5f);
+    page.text("第 8 步　收起游园册",980,227,49,bright,.5f,774);
+    page.text("按右手 B 或左手 Y，选上面的字母键",980,304,35,snow,.5f,774);
     padPair(980,365,1.024f,-1,3);
     buttonAt({632,749,694,92},"收起，继续练习",{GoOn},Accent,37);
     return;
  }
 
-    page.text(txt,304,74,32,skyblue,0,233);
+    buttonAt({309,31,299,81},"游园存档",{Open,Saves},Plain,32);
+    languageButton({938,31,280,81});
     auto& h=v.book.gardenTime;
-    snprintf(txt,sizeof(txt),"园中时辰　%02d:%02d　%s",h.minute()/60,h.minute()%60,h.sign());
-    buttonAt({553,31,508,81},txt,{Open,Sundial},Chosen,31);
+    phrase(txt,sizeof(txt),"园中时辰　%02d:%02d",h.minute()/60,h.minute()%60);
+    buttonAt({620,31,305,81},txt,{Open,Sundial},Chosen,31);
  Rect tile{43,166,492,289};
  page.photo(tile,siteArt(chosen),20);
  if(zone(tile,{About,chosen}))page.rect({tile.x,tile.y,tile.w,8},water,5);
@@ -32,7 +33,7 @@ inline void UI::deck(){
 
  auto note=v.ring>=0?panoramas[v.ring].hint:v.touring()?"游园册展开时暂停行进。可以停船、改道或靠岸。":
     v.challenge()?"在两侧花墙之间，找通往石亭的路。":*s.hint?s.hint:*s.heading?s.heading:"走到园中，指向水面、人物或器物。";
- page.paragraph(note,49,565,480,30,2);
+ page.paragraph(note,49,584,480,30,2,skyblue,1.27f);
  buttonAt({43,666,234,91},"此处景记",{About,chosen});
  if(v.ring>=0)buttonAt({290,666,245,91},"离开环景",{Leave},Accent);
  else if(v.mounted()||v.sitting())buttonAt({290,666,245,91},v.sitting()?"起身":v.mount.horse()?"下马":"下轿",{Stand},Accent);
@@ -61,7 +62,7 @@ inline void UI::details(){
  auto pic=siteArt(chosen);
  page.photo({43,170,672,475},pic,21);
  if(!pic.tex)page.text("正在展开",374,400,35,snow,.5f);
- page.text(s.region,49,702,34,water,0,362);
+ page.paragraph(s.region,49,682,355,31,2,water,1.26f);
  int original=-1;for(int j=shelves[2];j<shelves[3];j++)if(art[j].id==chosen){original=j;break;}
  if(original>=0&&s.ring>=0)buttonAt({425,659,289,84},"对照古画",{Look,original},Chosen,31);
  page.text(*s.heading?s.heading:s.type?"沿路细看":"附近还有哪些地方",754,206,38,gold,0,629);
@@ -80,10 +81,10 @@ inline void UI::details(){
     page.text("按园图直线距离",754,434,28,skyblue);
     const char* dir[]={"北","东北","东","东南","南","西南","西","西北"};
     for(int i=0;i<2;i++){
-       int j=i?b:a;char line[136];
+       int j=i?b:a;char line[512];
        auto v=places[j].center-s.center;
        int k=wrap(int(deg(v.yaw()+22.5f)/45),8);
-       snprintf(line,sizeof(line),"%s　·　%s约 %d 米",places[j].name,dir[k],int(v.len()+.5f));
+       phrase(line,sizeof(line),"%s　·　%s约 %d 米",places[j].name,dir[k],int(v.len()+.5f));
        buttonAt({751,474.f+i*116,642,100},line,{Go,j},Chosen,32);
     }
  }
@@ -100,11 +101,11 @@ inline void UI::enjoy(){
     auto& q=objects[i];float x=43+(i%3)*456,y=167+(i/3)*225;
     Rect r{x,y,440,208};bool hot=zone(r,{PickUp,i});
     page.rect(r,hot?cool:satin,22);
-    page.text(q.label,x+28,y+52,39,hot?water:gold);
+    page.text(q.label,x+28,y+52,39,hot?water:gold,0,385);
     page.paragraph(q.notes,x+28,y+119,382,30,2,snow);
  }
  buttonAt({955,392,440,208},"到临水书案旁",{Go,7},Chosen,38);
- page.text("临水听园",45,670,35,skyblue);
+ page.text("临水听园",45,670,35,skyblue,0,735);
  buttonAt({812,622,584,89},"调时辰　·　看海晏堂喷水",{Open,Sundial},Chosen,34);
  buttonAt({43,733,329,140},"点水唤鱼",{Feed},Accent);
  buttonAt({385,733,328,140},"大水法",{Go,43});
@@ -131,7 +132,7 @@ inline void UI::portrait(){
  }
  page.text("取景机位",44,551,35,skyblue);
  for(int i=0;i<6;i++)buttonAt({43+(i%6)*227.f,613,216,98},cameras[i],{Preview,i},i==photo?Chosen:Plain,33,i==0||v.ring<0);
- char info[128];snprintf(info,sizeof(info),"%s　·　%s",silks[book.role].name,cameras[photo]);
+ char info[512];phrase(info,sizeof(info),"%s　·　%s",silks[book.role].name,cameras[photo]);
  page.text(photo?info:"眼前所见　·　不含自己",48,826,31,gold,0,358);
  if(clip.active())buttonAt({423,763,287,109},"结束并保存",{StopShoot},Warn,34);
  else buttonAt({423,763,287,109},clip.busy()?"正在保存":"开始录像",{Shoot,photo},Plain,34,!clip.busy()&&camera.phase<2);
@@ -141,7 +142,7 @@ inline void UI::portrait(){
 inline void UI::trip(){
  headerText("泛舟漫步",v.touring()?v.label():"选一段航线，或自行掌舵");
  if(v.touring()){
-    char line[140];snprintf(line,sizeof(line),"%s　·　已行 %d 米",v.arrival?"已到终点":v.manual?"自己掌舵":v.paused?"已暂停":"随路线前进",int(v.walked+.5f));
+    char line[512];phrase(line,sizeof(line),"%s　·　已行 %d 米",v.arrival?"已到终点":v.manual?"自己掌舵":v.paused?"已暂停":"随路线前进",int(v.walked+.5f));
     page.text(line,44,203,36,gold,0,985);
     buttonAt({43,256,319,104},v.paused?"继续":"暂停",{Hold},Plain,34,!v.arrival);
     buttonAt({377,256,318,104},"掉头返回",{TurnBoat},Plain,34,!v.manual);
@@ -154,7 +155,7 @@ inline void UI::trip(){
     page.text("换段航线",45,544,34,skyblue);
  }else{
     page.photo({43,168,624,313},siteArt(12),22);
-    page.text("坐稳再出发",712,208,40,gold);
+    page.text("坐稳再出发",712,208,40,gold,0,661);
     page.paragraph(physical.natural?"中指和拇指捏住，向后划桨接管游船。双手一起划能直行，单手划能拐弯。翻开掌心可上岸。":"推左摇杆转舵或接管。握住两侧握把向后划，松开后船会慢慢减速。开册可看向船头，按 B 上岸。",711,287,675,34,4,snow,1.54f);
     page.text("原作的三段航线",45,544,34,skyblue);
  }
@@ -176,7 +177,7 @@ inline void UI::outing(){
     page.text(live?(v.mount.horse()?"下马":"下轿"):mounts[j],card.x+128.5f,card.y+199,34,hot||live?ink:snow,.5f,235);
  }
  if(candidate>=0){
-    char info[132];snprintf(info,sizeof(info),"这里不适合%s，到正大光明前试一试。",candidate<3?"上马":"落轿");
+    char info[512];phrase(info,sizeof(info),"这里不适合%s，到正大光明前试一试。",candidate<3?"上马":"落轿");
     page.text(info,47,480,34,apricot,0,769);
     buttonAt({855,427,541,99},"到正大光明试乘",{CourtRide,candidate},Accent);
  }else{
@@ -191,9 +192,10 @@ inline void UI::outing(){
  buttonAt({713,729,682,126},v.mount.seat==1?"离开书案":"上下天光　·　临窗坐下",{Settle,1},Plain,35);
 }
 inline void UI::showPages(){
- auto& book=v.book;char line[196]{};
+ auto& book=v.book;char line[512]{};
  page.use(plane,panelW,panelH);
  if(mode==Outside)return;
+ if(mode==Languages||mode==Release||mode==Saves){arrivalPage();return;}
  if(mode==Welcome){drawLesson();return;}
  if(mode==PalmMenu||mode==BareGuide){barePage();return;}
  if(testing()){drawControls();return;}
@@ -214,7 +216,7 @@ inline void UI::showPages(){
        int k=index*8+i;
        Rect card{43+(i%4)*343.f,166+(i/4)*312.f,325,294};
        if(globe){
-          auto& p=panoramas[k];char name[72];snprintf(name,sizeof(name),"%s · %s",places[p.id].name,p.name);
+          auto& p=panoramas[k];char name[512];phrase(name,sizeof(name),"%s · %s",places[p.id].name,p.name);
           char image[65];snprintf(image,sizeof(image),"v-%s",p.key+2);
           bool has=false;for(auto& a:art)if(same(a.key,image))has=true;
           picture(card,name,has?library.find(image,true):siteArt(p.id),{Immersive,k});
@@ -226,14 +228,14 @@ inline void UI::showPages(){
     paging(index,n,{ShowPage,-1},{ShowPage,1},globe?physical.natural?"翻掌后选择返回地面":"按 B 回到刚才的位置":"进入后，在游园册读此处景记");return;
  }
  if(mode==Catalog){
-    snprintf(line,sizeof(line),"已游 %d 处　·　共 72 处",book.total());
+    phrase(line,sizeof(line),"已游 %d 处　·　共 72 处",book.total());
     headerText("三园名录",line);
     for(int i=0;i<16;i++){
        int k=index*16+i;if(k>=count(places))break;
        auto& s=places[k];Rect r{43+(i%4)*343.f,162+(i/4)*155.f,326,139};
        bool hot=zone(r,{Go,k});page.rect(r,hot?water:satin,19);
-       char m[80];snprintf(m,sizeof(m),"%02d　%s",k+1,s.type==2?"主景":s.type?"附景":"园图推演");
-       page.text(m,r.x+21,r.y+35,25,hot?ink:s.type?gold:skyblue);
+       char m[512];phrase(m,sizeof(m),"%02d　%s",k+1,s.type==2?"主景":s.type?"附景":"园图推演");
+       page.text(m,r.x+21,r.y+35,25,hot?ink:s.type?gold:skyblue,0,252);
        if(book.seen[k])page.disk(r.x+r.w-30,r.y+35,9,hot?ink:water);
        page.text(s.name,r.x+20,r.y+91,35,hot?ink:snow,0,290);
     }
@@ -245,9 +247,9 @@ inline void UI::showPages(){
        auto& q=tours[i];float x=43+684*(i%2),y=168+359*(i/2);
        Rect r{x,y,667,337};auto hot=zone(r,{ChooseTrail,i});
        page.rect(r,hot?water:satin,21);page.photo({x+8,y+7,651,205},siteArt(q.stops[i==0?1:0]),15);
-       snprintf(line,sizeof(line),"%s　·　%d 站",q.name,q.n);
-       page.text(line,x+26,y+252,36,hot?ink:gold);
-       snprintf(line,sizeof(line),"从%s到%s",places[q.stops[0]].name,places[q.stops[q.n-1]].name);
+       phrase(line,sizeof(line),"%s　·　%d 站",q.name,q.n);
+       page.text(line,x+26,y+252,36,hot?ink:gold,0,615);
+       phrase(line,sizeof(line),"从%s到%s",places[q.stops[0]].name,places[q.stops[q.n-1]].name);
        page.text(line,x+26,y+301,29,hot?ink:skyblue,0,623);
     }
     return;
@@ -288,11 +290,11 @@ inline void UI::showPages(){
     if(tea.bronze>=0){
        int animal=tea.bronze;
        bool study=animal==4||animal==5||animal==7||animal==9||animal==10;
-       char title[100];snprintf(title,sizeof(title),"%s　%02d / 12",zodiac[animal],animal+1);
+       char title[512];phrase(title,sizeof(title),"%s　%02d / 12",zodiac[animal],animal+1);
        page.rect({0,0,panelW,panelH},ink,32,.963f);
-       page.text(title,31,58,44,gold);
-       page.text(study?"造型推演":"参照馆藏重塑",341,58,30,snow);
-       page.text(physical.natural?"中指捏住转腕　·　双手分合缩放":"握住转腕　·　左摇杆缩放　·　右摇杆旋转",1343,57,32,snow,1,870);
+       page.text(title,31,58,44,gold,0,290);
+       page.text(study?"造型推演":"参照馆藏重塑",341,58,30,snow,0,283);
+       page.text(physical.natural?"中指捏住转腕　·　双手分合缩放":"握住转腕　·　左摇杆缩放　·　右摇杆旋转",1343,57,32,snow,1,693);
        buttonAt({29,111,175,91},"上一尊",{Piece,-1},Quiet,34);
        buttonAt({218,111,176,91},"下一尊",{Piece,1},Quiet,34);
        buttonAt({408,111,184,91},tea.headOnly?"看全像":"看兽首",{ViewBody},Accent,34);
@@ -302,8 +304,8 @@ inline void UI::showPages(){
        buttonAt({1220,111,132,91},"放下",{Back},Quiet,32);return;
     }
     auto& q=objects[tea.id];page.rect({0,0,panelW,panelH},ink,32,.963f);
-    page.text(q.label,31,58,44,gold);
-    page.text(physical.natural?"中指捏住转腕　·　双手分合缩放":"握住转腕　·　左摇杆缩放　·　右摇杆旋转",1343,57,32,snow,1,870);
+    page.text(q.label,31,58,44,gold,0,582);
+    page.text(physical.natural?"中指捏住转腕　·　双手分合缩放":"握住转腕　·　左摇杆缩放　·　右摇杆旋转",1343,57,32,snow,1,693);
     buttonAt({29,111,235,91},"上一件",{Piece,-1});
     buttonAt({277,111,235,91},"下一件",{Piece,1});
     buttonAt({525,111,278,91},"放回面前",{RestoreObject});
@@ -314,7 +316,7 @@ inline void UI::showPages(){
     page.rect({0,0,panelW,panelH},ink,26,.96f);
     if(film.failed)page.text("短片未能播放，请返回后重试",32,41,32,gold);
     else{
-       snprintf(line,sizeof(line),"%02d / %02d 秒　·　%s",film.ms/1000,(film.length+999)/1000,film.local?"游园录像":films[film.chapter].name);
+       phrase(line,sizeof(line),"%02d / %02d 秒　·　%s",film.ms/1000,(film.length+999)/1000,film.local?"游园录像":films[film.chapter].name);
        page.text(film.first?line:"正在开映",29,39,32,gold,0,436);
        page.rect({491,35,590,9},border,4);
        page.rect({491,35,590*sat(float(film.ms)/hi(film.length,1)),9},apricot,4);
@@ -333,11 +335,11 @@ inline void UI::showPages(){
  if(mode==Labyrinth){
     headerText("黄花阵","穿过花墙，找到中心石亭");
     page.photo({43,168,733,489},siteArt(41),22);
-    page.text(v.challenge()?v.label():"从哪道门进去？",817,223,41,gold);
+    page.text(v.challenge()?v.label():"从哪道门进去？",817,223,41,gold,0,547);
     page.paragraph("在花墙间找路。走不通时点引路，脚边会出现金点。墙挡住的地方不能直接跳过去。",817,311,563,36,5,snow,1.56f);
     if(v.challenge()){
-       snprintf(line,sizeof(line),"已走 %d 米　%s",int(v.walked+.5f),v.won?"寻亭成功":"");
-       page.text(line,819,599,35,water);
+       phrase(line,sizeof(line),"已走 %d 米　%s",int(v.walked+.5f),v.won?"寻亭成功":"");
+       page.text(line,819,599,35,water,0,553);
     }
     buttonAt({43,733,320,133},"北门出发",{StartMaze,0},Accent);
     buttonAt({376,733,320,133},"南门出发",{StartMaze,1},Accent);
@@ -346,14 +348,16 @@ inline void UI::showPages(){
  }
 
  if(mode==Settings){
-    char rateLine[88]{};
-    if(rate)snprintf(rateLine,sizeof(rateLine),"最近提交 %d 帧 / 秒",rate);
-    headerText("游园设置",rate?rateLine:"偏好只保存在这台头显");
+    char rateLine[512]{};
+    if(rate)phrase(rateLine,sizeof(rateLine),"最近提交 %d 帧 / 秒",rate);
+    headerText("游园设置");
+    page.text(rate?rateLine:"偏好只保存在这台头显",377,72,28,skyblue,0,311);
+    languageButton({708,30,347,81});
     const char* labels[]={"走动","步速","转身","画面","听园","提示"};
-    for(int i=0;i<6;i++)page.text(labels[i],54,209+i*116.f,36,skyblue);
+    for(int i=0;i<6;i++)page.text(labels[i],54,209+i*107.f,36,skyblue,0,168);
     auto opt=[&](int j,int n,int col,const char* text,int arg,bool on){
        float w=1162.f/n;
-       buttonAt({234+col*w,166+116*j*1.f,w-14,90},text,{Option,arg},on?Chosen:Plain,34);
+       buttonAt({234+col*w,166+107*j*1.f,w-14,90},text,{Option,arg},on?Chosen:Plain,34);
     };
     opt(0,2,0,physical.natural?"行走与传送":"摇杆与传送",0,!book.jumpOnly);opt(0,2,1,"只用传送",1,book.jumpOnly);
     const char* steps[]={"舒缓","平常","轻快","20°","30°","45°","自动调节","流畅优先","清晰优先"};
@@ -364,7 +368,7 @@ inline void UI::showPages(){
     opt(5,2,0,book.shade?"行进时收窄视野":"视野始终展开",13,book.shade);
     opt(5,2,1,book.labels?"地名 开":"地名 关",14,book.labels);
     if(rate){
-       char line[128];snprintf(line,sizeof(line),"每眼 %d × %d",eyeWidth,eyeHeight);
+       char line[512];phrase(line,sizeof(line),"每眼 %d × %d",eyeWidth,eyeHeight);
        page.text(line,46,858,31,skyblue,0,323);
     }
     buttonAt({rate?366.f:44.f,817,rate?317.f:639.f,79},"园中时辰",{Open,Sundial},Chosen,32);
@@ -381,7 +385,7 @@ inline void UI::showPages(){
           "翻掌选望远镜。用右手捏住中指上下移动调倍数，食指捏合拍照，翻掌放下。",
           "点一下拿起，再捏住中指转腕端详。双手捏住，分开放大、合拢缩小。翻掌返回。"};
        for(int i=0;i<5;i++){
-          float y=198+i*118.f;page.text(topic[i],54,y,37,gold);page.paragraph(tip[i],327,y,1040,33,2,snow);
+          float y=198+i*118.f;page.text(topic[i],54,y,37,gold,0,249);page.paragraph(tip[i],327,y,1040,33,2,snow);
        }
        buttonAt({44,788,432,90},"游园设置",{Open,Settings});
        buttonAt({499,788,435,90},"手势练习",{HandChoice,10},Accent);
@@ -395,19 +399,19 @@ inline void UI::showPages(){
        "扳机指地，见青环后松开落脚。侧握拿物、掀帘、划桨。升空后右摇杆调高度。",
        "菜单里 A 或 X 确认，B 或 Y 返回。按住下方横条拖动。长按 B 找回设置。"};
     for(int i=0;i<5;i++){
-       float y=203+i*119.f;page.text(name[i],54,y,37,gold);
+       float y=203+i*119.f;page.text(name[i],54,y,37,gold,0,249);
        page.paragraph(info[i],327,y,1040,33,2,snow);
     }
     buttonAt({44,788,318,90},"游园设置",{Open,Settings});buttonAt({381,788,319,90},"试按和改键",{Open,Controls});
     buttonAt({719,788,337,90},"手柄练习",{GuideStart},Accent);buttonAt({1074,788,322,90},"回到园中",{Close});return;
  }
  if(mode==Stamps){
-    snprintf(line,sizeof(line),"走过 %d 处　·　游印 %d / 12",book.total(),book.moments());
+    phrase(line,sizeof(line),"走过 %d 处　·　游印 %d / 12",book.total(),book.moments());
     headerText("我的游印",line);
     for(int i=0;i<NumMoments;i++){
        float x=43+(i%4)*343.f,y=168+(i/4)*191.f;auto yes=book.unlocked[i];
        page.rect({x,y,326,175},yes?cool:dusk,19);
-       page.disk(x+163,y+55,35,yes?apricot:border);snprintf(line,sizeof(line),"%02d",i+1);
+       page.disk(x+163,y+55,35,yes?apricot:border);phrase(line,sizeof(line),"%02d",i+1);
        page.text(line,x+163,y+55,30,yes?ink:skyblue,.5f);
        page.text(impressions[i],x+163,y+124,35,yes?bright:skyblue,.5f,296);
     }
@@ -419,11 +423,11 @@ inline void UI::showPages(){
     headerText(characterName,"园中一遇");
     auto spot=nearest(actor.center.xy());
     page.photo({43,167,668,467},siteArt(spot),22);
-    page.text(places[spot].name,46,698,37,water);
+    page.text(places[spot].name,46,698,37,water,0,659);
     const char* text[]={"看衣摆随步伐起落，听鞋底落在地面的声音。走过一段路，再看他怎样折返。",
        "先在原地停一会儿，留意他手上的活计和衣袖。","水被一点点提到楼上。看绳索与双手怎样交替转动。",
        "小舟等在南埠，沿缆绳看向水亭。","沿着水面的亮边，看叶片怎样随波移动。","船尾的一圈圈水纹跟着船走。看篙尖离开水面的一刻。","白鹭从水面飞起来，贴着水掠过，起落处会有涟漪。"};
-    page.text(k==6?"等它起飞":k==5?"一篙入水":k==2?"看绞盘提水":"停一停，细看",760,232,42,gold);
+    page.text(k==6?"等它起飞":k==5?"一篙入水":k==2?"看绞盘提水":"停一停，细看",760,232,42,gold,0,613);
     page.paragraph((actor.take==1||actor.take==2)?"两位奉茶人穿过西廊。看她们端稳的茶盘，再低头看跨过门槛时抬起的脚。":text[k],759,338,614,36,5,snow,1.58f);
     if(actor.take==1||actor.take==2)buttonAt({43,784,432,89},"接过盖碗",{PickUp,0},Chosen);
     else buttonAt({43,784,432,89},"附近景记",{About,spot});
@@ -436,8 +440,9 @@ inline void UI::showPages(){
  if(mode==Finish){
     headerText("离园","足迹和喜好会留在头显里");
     page.photo({43,168,1353,484},siteArt(chosen),22);
-    buttonAt({43,739,665,122},"回到园中",{Close},Accent);
-    buttonAt({726,739,670,122},"保存并退出",{Exit},Warn);
+    buttonAt({43,739,413,122},"回到园中",{Close},Accent);
+    buttonAt({471,739,419,122},"游园存档",{Open,Saves});
+    buttonAt({905,739,491,122},"保存并退出",{Exit},Warn);
  }
 }
 } // namespace ru

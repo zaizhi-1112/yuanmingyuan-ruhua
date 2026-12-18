@@ -21,7 +21,7 @@ static inline int glyph(int code){
  return lo<count(glyphCodes)&&glyphCodes[lo]==(U32)code?lo:31;
 }
 static inline float measure(const char* label,float height,int n=99999){
- float w=0;
+ label=tr(label);float w=0;
  for(int i=0;*label&&i<n;i++)w+=advances[glyph(pointCode(label))];
  return w*height*.001f;
 }
@@ -148,7 +148,7 @@ struct Paper{
  }
  void text(const char* str,float x,float y,float size,U32 color=paint::snow,float align=0,float bound=0,float alpha=1){
     if(!str||!*str)return;
-    float width=measure(str,size);
+    str=tr(str);float width=measure(str,size);
     if(bound>0&&width>bound){size*=bound/width;width=bound;}
     float offset=x-align*width;
     float cell=60.f/49*size;
@@ -156,7 +156,7 @@ struct Paper{
        int code=pointCode(str),index=glyph(code);
        float step=advances[index]*size*.001f;
        if(code!=32&&code!=0x3000){
-          Rect tex{float(index%34*60)/glyphWidth,float(index/34*60)/glyphHeight,60.f/glyphWidth,60.f/glyphHeight};
+          Rect tex{float(index%glyphCols*60)/glyphWidth,float(index/glyphCols*60)/glyphHeight,60.f/glyphWidth,60.f/glyphHeight};
           rect({offset+(step-cell)*.5f,y-cell*.5f,cell,cell},color,0,alpha,font,tex,-1);
        }
        offset+=step;
@@ -167,23 +167,43 @@ struct Paper{
  }
  int paragraph(const char* s,float x,float y,float maxWidth,float size,int rows,U32 col=paint::skyblue,float leading=1.47f){
     if(!s)return 0;
-    int row=0;float width=0;
-    char chunk[512];int n=0;
-    while(*s&&row<rows){
-       auto start=s;int code=pointCode(s);
-       float a=advances[glyph(code)]*size*.001f;
-       bool last=row==rows-1;
-       bool tail=code==0x3002||code==0xff0c||code==0xff1f||code==0x3001||code==0x300d||code==0xff01;
-       bool end=(width+a>maxWidth-(last&&*s?size:0)&&!tail)||code==10||n>495;
-       if(end){
-          if(last){memcpy(chunk+n,"…",3);n+=3;}
-          chunk[n]=0;text(chunk,x,y+row*leading*size,size,col,0,maxWidth);
-          n=0;width=0;row++;if(code==10||last)continue;
+    s=tr(s);
+    const bool western=localeIndex>1&&localeIndex!=8;
+    // Measure at word boundaries. Preserve the original height budget for long
+    // translations and avoid reducing every paragraph to the smallest size.
+    auto layout=[&](float fontSize,int capacity,bool draw){
+       const char* p=s;int row=0;
+       while(*p&&row<capacity){
+          const char *start=p,*space=nullptr;float width=0;
+          while(*p){
+             auto prev=p;int c=pointCode(p);
+             if(c==10)break;
+             if(c==32||c==0x3000)space=p;
+             float a=advances[glyph(c)]*fontSize*.001f;
+             const bool tail=c==0x3002||c==0xff0c||c==0xff1f||c==0x3001||c==0x300d||c==0xff01;
+             if(prev>start&&((width+a>maxWidth&&!tail)||p-start>997)){
+                p=western&&space&&space>start?space:prev;break;
+             }
+             width+=a;
+          }
+          if(draw){
+             char line[1024];int n=int(p-start);
+             while(n>0&&(start[n-1]==' '||start[n-1]=='\n'))--n;
+             memcpy(line,start,n);
+             if(*p&&row==capacity-1){memcpy(line+n,"…",3);n+=3;}
+             line[n]=0;text(line,x,y+row*leading*fontSize,fontSize,col,0,maxWidth);
+          }
+          ++row;while(*p==' ')++p;
        }
-       memcpy(chunk+n,start,s-start);n+=int(s-start);width+=a;
+       return *p?capacity+1:row;
+    };
+    int cap=rows;float px=size;
+    if(localeIndex){
+       while(layout(px,cap,false)>cap&&px>size*.70f){
+          px-=1;cap=int((rows-.1f)*size/px+.10f);
+       }
     }
-    if(n&&row<rows){chunk[n]=0;text(chunk,x,y+row*leading*size,size,col,0,maxWidth);row++;}
-    return row;
+    return lo(cap,layout(px,cap,true));
  }
  void seal(){
     if(!vertices.n)return;

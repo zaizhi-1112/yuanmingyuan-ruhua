@@ -62,7 +62,7 @@ inline int Device::recordState(){auto code=env->CallIntMethod(app,J.writing);ret
 inline int Device::recordLast(){auto code=env->CallIntMethod(app,J.latest);return J.error()?0:code;}
 inline void Device::saveBook(Passport& book){
  if(!J.save)return;
- char text[144];book.encode(text);
+ char text[Journal::capacity];book.store(text);
  auto value=env->NewStringUTF(text);if(J.error()||!value)return;
  env->CallVoidMethod(app,J.save,value);env->DeleteLocalRef(value);book.dirty=J.error();
 }
@@ -70,7 +70,7 @@ inline void Device::readBook(Passport& book){
  auto value=(jstring)env->CallObjectMethod(app,J.read);
  if(J.error()||!value)return;
  const char* data=env->GetStringUTFChars(value,nullptr);
- if(!J.error()&&data){book.parse(data);env->ReleaseStringUTFChars(value,data);}
+ if(!J.error()&&data){book.restore(data);env->ReleaseStringUTFChars(value,data);}
  env->DeleteLocalRef(value);
 }
 inline void Device::disconnect(){

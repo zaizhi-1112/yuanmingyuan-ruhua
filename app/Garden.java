@@ -46,7 +46,13 @@ public final class Garden extends Activity {
         hint.setGravity(Gravity.CENTER);
         hint.setTextSize(24);
         hint.setLineSpacing(10,1.22f);
-        hint.setText("圆明园入画\n正在打开三园，戴好头显看向正前方");
+        String[] starting={"正在打开三园，戴好头显看向正前方","正在開啟三園，請戴好頭戴裝置看向正前方",
+            "Opening the gardens. Look straight ahead.","Ouverture des jardins. Regardez droit devant.",
+            "Opening the gardens. Look straight ahead.","Gärten werden geöffnet. Bitte nach vorn schauen.",
+            "Apertura dei giardini. Guarda davanti a te.","Сады открываются. Смотрите прямо.",
+            "開園中です。正面を向いてください。","A kertek megnyitása. Nézz előre."};
+        int choice=getSharedPreferences("visit",MODE_PRIVATE).getInt("uiLanguage",0);
+        hint.setText("圆明园入画\n"+starting[choice>=0&&choice<starting.length?choice:0]);
         setContentView(hint);
         try {
             System.loadLibrary("openxr_loader");
@@ -147,7 +153,12 @@ public final class Garden extends Activity {
         finally{bitmap.recycle();}
     }
     private String loadBook(){return getSharedPreferences("visit",MODE_PRIVATE).getString("album","");}
-    private void remember(String s){getSharedPreferences("visit",MODE_PRIVATE).edit().putString("album",s).apply();}
+    private void remember(String s){
+        android.content.SharedPreferences.Editor edit=getSharedPreferences("visit",MODE_PRIVATE).edit();
+        int i=s.indexOf("|R1/");
+        if(i>=0&&i+4<s.length())edit.putInt("uiLanguage",s.charAt(i+4)-'0');
+        edit.putString("album",s).apply();
+    }
     private volatile int lastPhoto;
     private int photoState(){return lastPhoto;}
     private boolean savePhoto(ByteBuffer rgba,int w,int h){

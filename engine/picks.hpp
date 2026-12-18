@@ -65,6 +65,7 @@ inline void UI::press(Action key,const Hit& target,int side,Response& reply){
  case SelectKey:case Rebind:case PairWith:case SwitchOption:case ResetKeys:
  case GuideStart:case PrevStep:case SkipStep:preference(key,side,reply);break;
  case Open:
+    if(n==Saves&&!book.journal.recent.valid())checkpoint(true);
     if(n==Home)home();
     else{
        if(n==Chart){chart.mode=0;chart.chosen=false;chart.change(0,{});}
@@ -74,7 +75,33 @@ inline void UI::press(Action key,const Hit& target,int side,Response& reply){
     break;
  case Begin:case Close:close();break;
  case Back:back();break;
- case Exit:quitting=true;break;
+ case PickLanguage:
+    if(n>=0&&n<count(localeNames)){
+       localeIndex=book.journal.language=n;book.dirty=true;v.notice.until=0;
+       device.saveBook(book);back();
+    }
+    break;
+ case MuteNotes:
+    book.journal.hidden=book.journal.hidden==Journal::edition?0:Journal::edition;
+    book.dirty=needSync=true;device.saveBook(book);break;
+ case EnterGarden:
+    if(!frontDoor)close();
+    enterPark(n==1);checkpoint(true);break;
+ case ReadSlot:{
+    auto saved=n?book.journal.manual:book.journal.recent;
+    if(saved.valid()){close();returnTo(saved);checkpoint(true);}
+    break;
+ }
+ case WriteSlot:{
+    if(book.journal.manual.valid()&&confirmSlot<=now){
+       confirmSlot=now+4;needSync=true;break;
+    }
+    auto current=location();
+    if(!current.valid()){v.notice.say(now,2,"请换个位置再保存");break;}
+    confirmSlot=-1;book.journal.manual=current;book.dirty=needSync=true;
+    checkpoint(true);v.notice.say(now,2,book.dirty?"保存失败，请重试":"已保存当前位置");break;
+ }
+ case Exit:checkpoint(true);quitting=!book.dirty;if(!quitting)v.notice.say(now,2,"保存失败，请重试");break;
  case ShowPage:
     if(mode==Gallery)shelf=wrap(shelf+n,(shelves[artSet+1]-shelves[artSet]+7)/8);
     else index=wrap(index+n,mode==Catalog?5:2);
@@ -479,7 +506,12 @@ inline void UI::interact(const Input& in,Response& reply){
     if(!pad.peek&&in.focused&&in.reset)centerBoard();
     setupPage();return;
  }
- if(!ready){ready=true;if(!v.book.guided&&!in.natural)learn();}
+ if(!ready){
+    ready=true;frontDoor=true;
+    if(v.book.journal.hidden==Journal::edition)enterPark(false);
+    else show(Release,false);
+    setupPage();return;
+ }
  if(in.natural&&!v.book.handsDone&&!fingers.offered&&((mode==Welcome&&pad.stage==0&&!pad.reference&&pad.done<0)||!open())&&
     in.focused&&(in.hand[0].tracked||in.hand[1].tracked)&&!clip.active())beginBare(true);
  if(!in.natural&&mode==BareGuide&&!v.book.handsDone&&!v.book.guided&&(in.hand[0].tracked||in.hand[1].tracked)){
@@ -523,10 +555,21 @@ inline void UI::interact(const Input& in,Response& reply){
  if(armed>=0&&(!v.hands[armed].tracked||ctrl>=0))armed=-1;
  if(ctrl>=0&&(v.hands[ctrl].down&(Select|Grab|First)))hand=ctrl;
  if(drag.owner>=0)hand=drag.owner;
- if(rescue>1.25f&&!pad.inBook&&mode!=TryPad&&mode!=AssignKey&&mode!=Welcome){
+ if(!frontDoor&&rescue>1.25f&&!pad.inBook&&mode!=TryPad&&mode!=AssignKey&&mode!=Welcome){
     rescue=-100;waiting=-1;rememberBoard=false;pages=0;show(Controls,false);reply.tick(hand,.37f,48);
  }
  setupPage();
+ if(frontDoor){
+    if(boardInput(in,reply))return;
+    int side=ctrl>=0?ctrl:hand;
+    auto& h=v.hands[side];
+    if(in.back||h.hit(Second)||h.hit(PalmKey)||h.hit(MenuKey))back();
+    else if(h.hit(Select)||h.hit(First)){
+       auto target=hit[side];
+       if(target.board&&target.key.op!=Empty)press(target.key,target,side,reply);
+    }else if(h.hit(Click)||h.hit(AlignKey))centerBoard();
+    setupPage();return;
+ }
  if(mode==Welcome&&pad.reference){
     if(in.back){pad.reference=false;guardSticks=true;setupPage();return;}
     if(ctrl>=0&&v.hands[ctrl].hit(Select)){
@@ -652,14 +695,14 @@ inline void UI::decorate(){
  }
  if(open())return;
  if(v.feet.run.pace){
-    char line[80];
+    char line[512];
     const char* mode=v.feet.run.pace==2?(v.mounted()?(v.mount.horse()?"疾驰":"快行"):"跑"):"走";
-    snprintf(line,sizeof(line),"%s　·　%s",mode,physical.natural?"翻掌停":"回拨停");
-    if(!v.book.unlimited&&v.feet.run.pace==2)snprintf(line,sizeof(line),"%s　·　%d%%　·　回拨停",mode,int(v.energy*100+.5f));
+    phrase(line,sizeof(line),"%s　·　%s",mode,physical.natural?"翻掌停":"回拨停");
+    if(!v.book.unlimited&&v.feet.run.pace==2)phrase(line,sizeof(line),"%s　·　%d%%　·　回拨停",mode,int(v.energy*100+.5f));
     banner(line,-24,.74f);
  }
  if(clip.active()){
-    char s[96];snprintf(s,sizeof(s),"录制中　%02d 秒　·　开册结束录像",int(clip.elapsed));
+    char s[96];phrase(s,sizeof(s),"录制中　%02d 秒　·　开册结束录像",int(clip.elapsed));
     auto p=ahead(v.head,1.86f,17.8f,.735f,.074f);
     page.use(p,735,74);
     page.rect({0,0,735,74},ink,37,.79f);page.disk(45,37,11,coral);

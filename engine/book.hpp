@@ -4,13 +4,13 @@
 #include "palms.hpp"
 namespace ru {
 using namespace paint;
-enum Page{Outside,Welcome,Home,Help,Scenery,Catalog,Details,Spheres,Fun,Trips,Labyrinth,Chart,Gallery,Print,Watch,Inspect,Portrait,Settings,Stamps,Meet,Finish,Trails,Controls,AssignKey,TryPad,Axes,Outing,PalmMenu,BareGuide,Sundial};
+enum Page{Outside,Welcome,Home,Help,Scenery,Catalog,Details,Spheres,Fun,Trips,Labyrinth,Chart,Gallery,Print,Watch,Inspect,Portrait,Settings,Stamps,Meet,Finish,Trails,Controls,AssignKey,TryPad,Axes,Outing,PalmMenu,BareGuide,Sundial,Languages,Release,Saves};
 enum Op{
  Empty,Open,Back,Close,Exit,Begin,ShowPage,Go,About,Recall,Recenter,Ascend,ChooseTrail,NextStop,
  Immersive,Leave,EnterWorld,Play,Seek,Run,ShowHere,Look,PageOf,Flip,ToCamera,MakeLarge,Hang,Unhang,
  PickUp,Observe,Piece,OpenLid,RestoreObject,ViewBody,PlayClock,Water,Feed,Launch,Port,TakeOver,Hold,TurnBoat,LandBoat,FaceFront,ChangeRate,
  StartMaze,Clue,EndMaze,Role,TakePhoto,Preview,Option,MapMode,MapZoom,MapMove,MapSelect,MapHere,MapGo,PlanTrip,Undo,Clear,
- FindActor,FollowActor,Catch,SetFoot,TapWater,Blocked,Link,TapObject,Shoot,StopShoot,DragBar,GuideStart,GoOn,PrevStep,SkipStep,SelectKey,Rebind,SwitchOption,ResetKeys,PairWith,LiftSilk,Telescope,TakeRide,CourtRide,Stand,Settle,Endurance,Canvas,HandChoice,TimeSet,DialTime,TimeRate,CarryLamp,GuideKeys,LookRoom
+ FindActor,FollowActor,Catch,SetFoot,TapWater,Blocked,Link,TapObject,Shoot,StopShoot,DragBar,GuideStart,GoOn,PrevStep,SkipStep,SelectKey,Rebind,SwitchOption,ResetKeys,PairWith,LiftSilk,Telescope,TakeRide,CourtRide,Stand,Settle,Endurance,Canvas,HandChoice,TimeSet,DialTime,TimeRate,CarryLamp,GuideKeys,LookRoom,PickLanguage,MuteNotes,EnterGarden,ReadSlot,WriteSlot
 };
 struct Action{
  Op op=Empty;int arg=0;
@@ -67,7 +67,7 @@ struct PadTest {
  float lit[10]{},recent=-5,done=-5,timer=0,axis=0;
  bool released=false,confirmReset=false,inBook=false,reference=false;
  float peek=0,roomError=-1;
- char prompt[172]{};
+ char prompt[512]{};
  void light(int i,float time){lit[i]=time+.27f;last=i;recent=time;prompt[0]=0;}
 };
 struct UI{
@@ -108,6 +108,14 @@ struct UI{
  V2 offset{};
  V3 mark{};
  char characterName[72]{};
+ bool frontDoor=false,enteredPark=false;
+ float nextBookmark=0,confirmSlot=-1;
+ void arrivalPage();
+ void checkpoint(bool flush);
+ void languageButton(Rect r);
+ Bookmark location()const;
+ bool returnTo(Bookmark spot);
+ void enterPark(bool fresh);
  bool open()const{return mode!=Outside;}
  bool standard(Page k)const{return k!=Outside&&k!=Welcome&&k!=BareGuide&&k!=PalmMenu&&k!=Inspect&&k!=Print&&k!=Watch;}
  void centerBoard(){
@@ -152,7 +160,7 @@ struct UI{
     if(mode==Portrait&&next!=Portrait&&camera.preview&&camera.phase==1)camera.phase=0;
     if(next!=mode&&add&&open()&&mode!=Welcome&&pages<count(stack))stack[pages++]=mode;
     drag={};
-    if(next!=mode){pad.dash={};pad.pair=-1;pad.confirmReset=false;pad.prompt[0]=0;}
+    if(next!=mode){confirmSlot=-1;pad.dash={};pad.pair=-1;pad.confirmReset=false;pad.prompt[0]=0;}
     dialOwner=-1;mode=next;hovering={};armed=-1;
     panelW=1440;panelH=918;
     float distance=1.51f,slope=-4.35f,width=1.71f;
@@ -171,10 +179,11 @@ struct UI{
     if(next==Home)chosen=v.site<0?nearest(v.body.xy()):v.site;
     if(add&&(next==Scenery||next==Catalog||next==Spheres))index=0;
     if(next==Gallery&&add){shelf=0;artSet=0;}
-    if(next==Welcome)v.notice.until=0;
+    if(next==Welcome||next==Languages||next==Release)v.notice.until=0;
     v.stopMotion();needSync=true;
  }
  void close(){
+    if(frontDoor){if(mode==Languages)back();else enterPark(false);return;}
     if(film.active)film.close(library.platform);
     if(mode==Chart)v.endPlan();
     if(mode==Portrait&&camera.preview&&camera.phase==1)camera.phase=0;
@@ -258,7 +267,7 @@ struct UI{
     page.rect({0,0,panelW,panelH},0x0b192b,39,.96f);
     page.rect({4,4,panelW-8,panelH-8},base,37,.98f);
     page.rect({43,48,11,49},apricot,6);
-    page.text(title,80,71,49,snow,0,560);
+    page.text(title,80,71,49,snow,0,mode==Home?209:mode==Settings?283:510);
     if(subtitle)page.text(subtitle,614,72,31,skyblue,0,438);
     if(pages||pad.inBook)buttonAt({1072,32,155,78},"返回",{Back},Plain,32);
     else if(mode!=Home)buttonAt({1072,32,155,78},"游园册",{Open,Home},Plain,32);
@@ -268,7 +277,7 @@ struct UI{
  void paging(int current,int total,Action prev,Action next,const char* tip){
     buttonAt({43,802,192,80},"上一页",prev,Plain,33,total>1);
     buttonAt({1204,802,192,80},"下一页",next,Plain,33,total>1);
-    char b[105];snprintf(b,sizeof(b),"%d / %d　　%s",current+1,total,tip);
+    char b[512];phrase(b,sizeof(b),"%d / %d　　%s",current+1,total,tip);
     page.text(b,720,842,31,skyblue,.5f,920);
  }
  void picture(Rect r,const char* title,Image image,Action a,bool seen=false){
@@ -317,6 +326,7 @@ struct UI{
 #include "optics.hpp"
 #include "lessons.hpp"
 #include "sundial.hpp"
+#include "arrival.hpp"
 #include "leaves.hpp"
 #include "map.hpp"
 #include "picks.hpp"

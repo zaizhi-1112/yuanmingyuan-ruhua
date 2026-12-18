@@ -178,7 +178,7 @@ inline void UI::handLabels(){
     page.use({p,.209f*z,.321f*z},266,408);
     int f=action.on(j);
     page.rect({2,2,262,404},ink,44,.93f);
-    page.text(j?"右手":"左手",133,45,43,f>=0?gold:skyblue,.5f);
+    page.text(j?"右手":"左手",133,45,43,f>=0?gold:skyblue,.5f,244);
     padArt(j,133,82,.99f,f);
  }
 }
@@ -208,8 +208,8 @@ inline bool UI::finishPage(const Input& in,Response& out){
 }
 inline void UI::referencePage(){
  page.rect({0,0,panelW,panelH},base,39,.993f);
- page.text("认一认手柄",50,61,43,bright);
- page.text("按一下，看看哪里亮起",340,62,31,skyblue);
+ page.text("认一认手柄",50,61,43,bright,0,272);
+ page.text("按一下，看看哪里亮起",340,62,31,skyblue,0,398);
  if(showLook())buttonAt({754,23,201,78},"透视 8 秒",{LookRoom},Chosen,32);
  buttonAt({972,23,223,78},"返回练习",{GuideKeys},Accent,32);
  for(int j=0;j<2;j++){
@@ -217,8 +217,8 @@ inline void UI::referencePage(){
     auto& h=physical.hand[j];
     page.rect({x,127,562,361},dusk,25);
     padArt(j,x+132,151,1.035f,-1);
-    page.text(j?"右手":"左手",x+269,181,41,gold);
-    page.text(h.tracked?"已连接":"待唤醒",x+525,181,26,h.tracked?water:skyblue,1);
+    page.text(j?"右手":"左手",x+269,181,41,gold,0,139);
+    page.text(h.tracked?"已连接":"待唤醒",x+525,181,26,h.tracked?water:skyblue,1,102);
     const char* labels[3]={j?"B　上方 · 返回":"Y　上方 · 望远镜",j?"A　下方 · 跳跃":"X　下方 · 地图",j?"右摇杆　转向":"左摇杆　移动"};
     for(int k=0;k<3;k++){
        int key=k==2?4:3-k;
@@ -233,9 +233,9 @@ inline void UI::referencePage(){
     trigger|=h.held(Select)||pad.lit[i*5]>v.time;
     grip|=h.held(Grab)||pad.lit[i*5+1]>v.time;
  }
- page.text("食指扣前面的扳机　点选",316,537,32,trigger?water:snow,.5f);
- page.text("中指握住内侧的按键　抓取",902,537,32,grip?water:snow,.5f);
- page.text(v.time<pad.roomError?"透视暂不可用，按亮图上的键也能练习。":"这里显示练习用的标准键位，试按不会移动或退出。",620,595,27,skyblue,.5f);
+ page.text("食指扣前面的扳机　点选",316,537,32,trigger?water:snow,.5f,554);
+ page.text("中指握住内侧的按键　抓取",902,537,32,grip?water:snow,.5f,558);
+ page.text(v.time<pad.roomError?"透视暂不可用，按亮图上的键也能练习。":"这里显示练习用的标准键位，试按不会移动或退出。",620,595,27,skyblue,.5f,1124);
 }
 inline void UI::drawLesson(){
  if(pad.reference){referencePage();return;}
@@ -259,10 +259,10 @@ inline void UI::drawLesson(){
  int k=pad.stage;
  page.rect({0,0,panelW,panelH},0x0b192b,40,.978f);
  page.rect({4,4,panelW-8,panelH-8},base,38,.99f);
- char progress[96];snprintf(progress,sizeof(progress),"手柄练习　 %d / 15",k+1);
- page.text(progress,55,59,32,gold);
+ char progress[512];phrase(progress,sizeof(progress),"手柄练习　 %d / 15",k+1);
+ page.text(progress,55,59,32,gold,0,v.time<pad.roomError?244:470);
  if(pad.done<0){
-    if(v.time<pad.roomError)page.text("透视暂不可用",311,61,29,apricot);
+    if(v.time<pad.roomError)page.text("透视暂不可用",311,61,29,apricot,0,221);
     buttonAt({551,23,188,78},"看键位",{GuideKeys},Plain,32);
     if(showLook())buttonAt({754,23,201,78},"透视 8 秒",{LookRoom},Chosen,32);
  }
@@ -312,7 +312,7 @@ inline void UI::drawLesson(){
     else if(pad.prompt[0]&&v.time<pad.timer)line=pad.prompt;
  }
  page.text(pad.done>=0?"学会了":titles[k],tx,207,48,pad.done>=0?water:bright,0,both?416:610);
- page.paragraph(pad.done>=0?"下一步会自动出现。":line,tx+2,282,both?413:597,36,4,snow,1.36f);
+ page.paragraph(pad.done>=0?"下一步会自动出现。":line,tx+2,both?274:282,both?413:597,both?34:36,k==0?3:4,snow,both?1.24f:1.30f);
  if(!k&&pad.done<0){
     bool skip=pad.skipSide>=0&&v.time<pad.timer;
     auto note=skip?(pad.skipSide?"再按 B 跳过练习":"再按 Y 跳过练习"):"低头也能看见按键";
@@ -355,7 +355,7 @@ inline bool UI::study(const Input& in,Response& out){
           out.tick(j,.45f,52);sound.effect("cup",.088f);close();
           v.notice.say(v.time,2.7f,"练习完成　·　按下左摇杆开册");
        }else{
-          snprintf(pad.prompt,sizeof(pad.prompt),"换一块近些的平地，瞄准后再试。");
+          phrase(pad.prompt,sizeof(pad.prompt),"换一块近些的平地，瞄准后再试。");
           pad.timer=v.time+2.3f;
        }
     }
@@ -363,7 +363,7 @@ inline bool UI::study(const Input& in,Response& out){
  }
  if(k==PadTest::landing&&h.hit(Select)&&!target.board){
     if(target.key.op==SetFoot){armed=hand;out.tick(hand,.16f,21);}
-    else{snprintf(pad.prompt,sizeof(pad.prompt),"瞄准一步之外的平地，避开台阶和水面。");pad.timer=v.time+2.35f;}
+    else{phrase(pad.prompt,sizeof(pad.prompt),"瞄准一步之外的平地，避开台阶和水面。");pad.timer=v.time+2.35f;}
     return true;
  }
  if(h.hit(Select)&&target.board&&target.key.op!=Empty&&target.key.op!=GoOn&&target.key.op!=DragBar){
@@ -457,10 +457,10 @@ inline void UI::drawControls(){
     for(int i=0;i<2;i++){
        auto& p=physical.hand[i];float x=43.f+i*687;
        page.rect({x,158,665,477},dusk,24);
-       page.text(i?"右手":"左手",x+35,205,37,snow);
-       page.text(p.tracked?"已连接":"待唤醒",x+204,204,26,p.tracked?water:skyblue,1);
+       page.text(i?"右手":"左手",x+35,205,37,snow,0,96);
+       page.text(p.tracked?"已连接":"待唤醒",x+204,204,26,p.tracked?water:skyblue,1,70);
        padArt(i,x+120,250,.94f,-1);
-       page.text(((i==0)!=b.swap)?"移动":"转向",x+118,568,32,gold,.5f);
+       page.text(((i==0)!=b.swap)?"移动":"转向",x+118,568,32,gold,.5f,193);
        for(int j=0;j<5;j++){
           int idx=i*5+j;
           bool on=p.buttons&(1u<<j)||v.time<pad.lit[idx];
@@ -476,23 +476,23 @@ inline void UI::drawControls(){
           }
        }
     }
-    char line[155];
-    if(trying&&pad.dash.pace)snprintf(line,sizeof(line),"%s　·　向后拨一下停下",pad.dash.pace==2?"持续跑":"持续走");
-    else if(pad.confirmReset)snprintf(line,sizeof(line),"再点一次恢复默认，游印和其他设置不受影响。");
-    else if(pad.prompt[0]&&v.time<pad.recent+2.95f)snprintf(line,sizeof(line),"%s",pad.prompt);
+    char line[512];
+    if(trying&&pad.dash.pace)phrase(line,sizeof(line),"%s　·　向后拨一下停下",pad.dash.pace==2?"持续跑":"持续走");
+    else if(pad.confirmReset)phrase(line,sizeof(line),"再点一次恢复默认，游印和其他设置不受影响。");
+    else if(pad.prompt[0]&&v.time<pad.recent+2.95f)phrase(line,sizeof(line),"%s",pad.prompt);
     else if(pad.last>=0&&v.time-pad.recent<2.1f)
-       snprintf(line,sizeof(line),"%s　·　%s",keysOnPad[pad.last],functions[b.action[pad.last]]);
+       phrase(line,sizeof(line),"%s　·　%s",keysOnPad[pad.last],functions[b.action[pad.last]]);
     else if(physical.hand[0].stick.mag2()>.055f||physical.hand[1].stick.mag2()>.055f){
        bool other=physical.hand[1].stick.mag2()>physical.hand[0].stick.mag2();
        bool turn=other!=b.swap;
        auto p=b.axis(physical.hand[other].stick,turn);
        auto label=fabsf(p.y)>fabsf(p.x)?(turn?(p.y>0?"起身 / 上升":"蹲下 / 下降"):(p.y>0?"向前":"向后")):
                             (turn?(p.x>0?"向右转":"向左转"):(p.x>0?"向右平移":"向左平移"));
-       snprintf(line,sizeof(line),"%s摇杆　·　%s　 %d%%",other?"右":"左",label,int(sat(p.len())*100+.5f));
-    }else snprintf(line,sizeof(line),"%s",trying?"按键会亮起。试试轻扣扳机，再推一圈摇杆。":"改键用于园中。菜单始终能用扳机确认，B 或 Y 返回。");
+       phrase(line,sizeof(line),"%s摇杆　·　%s　 %d%%",other?"右":"左",label,int(sat(p.len())*100+.5f));
+    }else phrase(line,sizeof(line),"%s",trying?"按键会亮起。试试轻扣扳机，再推一圈摇杆。":"改键用于园中。菜单始终能用扳机确认，B 或 Y 返回。");
     page.text(line,719,692,33,water,.5f,1312);
     if(trying){
-       page.text("长按 B 或 Y 退出　·　系统键由 PICO 处理",53,828,32,skyblue);
+       page.text("长按 B 或 Y 退出　·　系统键由 PICO 处理",53,828,32,skyblue,0,837);
        buttonAt({833,771,562,102},"结束试按",{Back},Accent,36);
     }else{
        buttonAt({43,773,304,105},"试按手柄",{Open,TryPad},Accent,34);
@@ -519,15 +519,15 @@ inline void UI::drawControls(){
     const char* labels[]={"柔和","标准","灵敏","小","标准","大"};
     for(int i=0;i<2;i++){
        float y=571.f+112*i;
-       page.text(i?"中心死区":"灵敏度",58,y+45,36,skyblue);
+       page.text(i?"中心死区":"灵敏度",58,y+45,36,skyblue,0,238);
        for(int j=0;j<3;j++)buttonAt({297+j*369.f,y,358,90},labels[i*3+j],{SwitchOption,i*3+2+j},(i?b.dead:b.sensitivity)==j?Chosen:Plain);
     }
-    page.text("快速前推",58,840,36,skyblue);
+    page.text("快速前推",58,840,36,skyblue,0,238);
     const char* moves[]={"松手即停","两下跑","一下走 · 两下跑"};
     for(int j=0;j<3;j++)buttonAt({297+j*369.f,795,358,90},moves[j],{SwitchOption,8+j},b.forward==j?Chosen:Plain,33);
     return;
  }
- char t[107];snprintf(t,sizeof(t),"%s　·　%s",keysOnPad[pad.chosen],functions[b.action[pad.chosen]]);
+ char t[512];phrase(t,sizeof(t),"%s　·　%s",keysOnPad[pad.chosen],functions[b.action[pad.chosen]]);
  headerText("改键",t);
  if(pad.pair>=0){
     page.text("现在按一下新的键",720,283,51,bright,.5f);
@@ -540,7 +540,7 @@ inline void UI::drawControls(){
     buttonAt({43+342.f*(k%cols),155+98.f*(k/cols),327,83},functions[k],{Rebind,k},b.action[pad.chosen]==k?Chosen:Plain,33);
  }
  buttonAt({726,547,667,83},"按键配对　·　直接按新键",{PairWith,1},Accent,31);
- page.text("菜单仍用扳机点选，B 或 Y 返回。",54,684,32,water);
+ page.text("菜单仍用扳机点选，B 或 Y 返回。",54,684,32,water,0,840);
 
  page.text("点选功能立即保存。同一只手有重复功能时，两个键互换。",52,758,30,skyblue,0,1322);
  buttonAt({45,790,653,87},"恢复这个键",{Rebind,-1},Quiet);
@@ -555,7 +555,7 @@ inline void UI::bindNow(int a,int b,Response& reply,int side){
     v.book.dirty=true;
  }
  pad.pair=-1;back();
- snprintf(pad.prompt,sizeof(pad.prompt),"%s　·　%s",keysOnPad[b],functions[c.action[b]]);
+ phrase(pad.prompt,sizeof(pad.prompt),"%s　·　%s",keysOnPad[b],functions[c.action[b]]);
  pad.recent=v.time;reply.tick(side,.4f,41);needSync=true;
 }
 inline void UI::preference(Action a,int side,Response& reply){
@@ -566,7 +566,7 @@ inline void UI::preference(Action a,int side,Response& reply){
  case Rebind:{
     int old=profile.action[pad.chosen];profile.bind(pad.chosen,k<0?Bindings{}.action[pad.chosen]:k);
     if(profile.action[pad.chosen]!=old)v.book.dirty=true;
-    back();snprintf(pad.prompt,sizeof(pad.prompt),"已保存　·　%s　%s",keysOnPad[pad.chosen],functions[profile.action[pad.chosen]]);
+    back();phrase(pad.prompt,sizeof(pad.prompt),"已保存　·　%s　%s",keysOnPad[pad.chosen],functions[profile.action[pad.chosen]]);
     pad.recent=v.time;break;
  }
  case PairWith:pad.pair=k<0?-1:pad.chosen;break;
@@ -580,7 +580,7 @@ inline void UI::preference(Action a,int side,Response& reply){
  case ResetKeys:
     if(pad.confirmReset){
        profile={};v.book.dirty=true;pad.confirmReset=false;
-       snprintf(pad.prompt,sizeof(pad.prompt),"已恢复 PICO 常用键位");pad.recent=v.time;
+       phrase(pad.prompt,sizeof(pad.prompt),"已恢复 PICO 常用键位");pad.recent=v.time;
     }else{pad.confirmReset=true;pad.timer=v.time+4.f;}
     break;
  case PrevStep:case SkipStep:

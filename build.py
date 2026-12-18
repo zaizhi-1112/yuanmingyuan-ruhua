@@ -66,7 +66,7 @@ def compile_android():
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('package',type=Path,help='Signed 1.1.1 build 4, used as the read-only asset pack')
+    parser.add_argument('package',type=Path,help='Signed 1.1.2 build 5, used as the read-only asset pack')
     parser.add_argument('--compile-only',action='store_true',help='Validate assets and compile both code layers without duplicating large files')
     args = parser.parse_args()
     verified(args.package,SDK['sha256'])

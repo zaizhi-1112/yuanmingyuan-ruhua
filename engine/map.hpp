@@ -102,7 +102,7 @@ inline void UI::drawMap(){
     for(int i=0;i<route.n;i++){
        auto pos=q.pic(route.stops[i]);
        if(!q.contains(pos,17))continue;
-       page.disk(pos.x,pos.y,17,ink);char n[12];snprintf(n,sizeof(n),"%d",i+1);
+       page.disk(pos.x,pos.y,17,ink);char n[12];phrase(n,sizeof(n),"%d",i+1);
        page.text(n,pos.x,pos.y,23,gold,.5f);
     }
  }
@@ -134,21 +134,21 @@ inline void UI::drawMap(){
  buttonAt({1150,341,70,76},"−",{MapZoom,-1},Plain,42,q.zoom>1);
  buttonAt({1229,341,70,76},"＋",{MapZoom,1},Plain,40,q.zoom<54);
  buttonAt({1308,341,87,76},"定位",{MapHere,-1},Plain,30);
- char note[154];
+ char note[512];
  if(!q.mode){
     const char* place=!q.chosen?"点选地图":q.nearby>=0?places[q.nearby].name:"自选位置";
     page.text(place,1226,473,35,gold,.5f,337);
     const char* actions[]={"到这里走走","从这里登舟","从上空看"};
     for(int i=0;i<3;i++)buttonAt({1055,524+i*103.f,340,88},actions[i],{MapGo,i},i?Plain:Accent,33,q.chosen);
-    snprintf(note,sizeof(note),physical.natural?"右手中指捏住上下缩放　·　%.1f 倍":"蓝点是你　·　右摇杆放大缩小　·　%.1f 倍",q.zoom);
+    phrase(note,sizeof(note),physical.natural?"右手中指捏住上下缩放　·　%.1f 倍":"蓝点是你　·　右摇杆放大缩小　·　%.1f 倍",q.zoom);
  }else{
-    snprintf(note,sizeof(note),"%d 站　·　%.0f 米",draft.n,draft.length());
+    phrase(note,sizeof(note),"%d 站　·　%.0f 米",draft.n,draft.length());
     page.text(note,1226,471,32,gold,.5f,337);
     buttonAt({1055,524,340,87},"撤回一站",{Undo},Plain,33,draft.n>0);
     buttonAt({1055,626,340,87},"重新选点",{Clear},Plain,33,draft.n>0);
     buttonAt({1055,728,340,87},q.mode==1&&draft.n==1?"自由划船":q.mode==3?"骑马出发":q.mode>3?"乘轿出发":"沿路线出发",{PlanTrip},Accent,34,
        !v.plan.alive&&draft.n>=(q.mode==1?1:2));
-    snprintf(note,sizeof(note),"%s",v.plan.alive?"正在检查沿途的路宽和转弯…":q.mode>=3?
+    phrase(note,sizeof(note),"%s",v.plan.alive?"正在检查沿途的路宽和转弯…":q.mode>=3?
        (draft.n?physical.natural?"点下一站　·　出发后翻掌可停":"点下一站　·　出发后推摇杆接手，按 B 停下":"点亮金色的路面选起点，可放大查看"):
        draft.n?"点选下一站，最多 16 站":"点图选起点，放大可看清水陆边界");
  }
