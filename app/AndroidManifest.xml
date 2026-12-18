@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="cn.ruhua.garden1786.pico" android:versionCode="4" android:versionName="1.1.1">
+    <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="34" />
+    <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+    <uses-feature android:name="android.hardware.vr.headtracking" android:version="1" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-permission android:name="org.khronos.openxr.permission.OPENXR" />
+    <uses-permission android:name="org.khronos.openxr.permission.OPENXR_SYSTEM" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="com.picovr.permission.HAND_TRACKING" />
+    <queries>
+        <provider android:authorities="org.khronos.openxr.runtime_broker;org.khronos.openxr.system_runtime_broker" />
+        <intent><action android:name="org.khronos.openxr.OpenXRRuntimeService" /></intent>
+        <intent><action android:name="org.khronos.openxr.OpenXRApiLayerService" /></intent>
+    </queries>
+    <application android:label="圆明园入画" android:icon="@drawable/garden"
+        android:hasCode="true" android:allowBackup="false" android:usesCleartextTraffic="false"
+        android:extractNativeLibs="true" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+        <meta-data android:name="handtracking" android:value="1" />
+        <meta-data android:name="controller" android:value="1" />
+        <meta-data android:name="pvr.app.type" android:value="vr" />
+        <meta-data android:name="pvr.sdk.version" android:value="OpenXR" />
+        <meta-data android:name="pxr.sdk.version_code" android:value="590" />
+        <activity android:name=".Garden" android:exported="true" android:screenOrientation="landscape"
+            android:launchMode="singleTask" android:resizeableActivity="false"
+            android:configChanges="screenSize|screenLayout|orientation|keyboardHidden|keyboard|navigation|uiMode|density">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="org.khronos.openxr.intent.category.IMMERSIVE_HMD" />
+                <category android:name="com.picovr.intent.category.VR" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

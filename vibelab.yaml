@@ -1,0 +1,38 @@
+app:
+  name: 圆明园入画
+  slogan: 走进 1786 年的圆明园，亲手划一回船，看一场十二兽首的午时水戏。
+  description: |-
+    【PICO Space Program 参赛作品】从万方安和的木桥出发，沿着水廊走到埠头。低头握住两支木桨，往后一划，岸边的红墙和绿瓦就慢慢退到身后。
+
+    到了海晏堂，打开游园册，把时辰拨到正午，看十二兽首一起喷水。再把时间拨到夜里，檐下亮起宫灯，提灯人从水池边走过，船头也多了一盏灯。
+
+    三园里有 72 处景点，可以自己逛，也能跟着四条路线走。用望远镜看屋脊，掀开青花盖碗，或沿着全景图换个角度看园子。
+
+    为 PICO 4 Ultra 设计，支持手柄与手势。安装后可离线游览。园景是对历史空间的艺术复原。
+  tags: [vibelab_server_vibe_app_tag_education]
+  category: application
+  icon: media/icon.jpg
+  landscape: media/poster.jpg
+  detail_images:
+    - media/fountain.jpg
+    - media/pier.jpg
+    - media/row.jpg
+    - media/tea.jpg
+    - media/lamps.jpg
+    - media/night.jpg
+    - media/helm.jpg
+  videos: []
+version:
+  name: "1.1.1"
+  notes: |-
+    正式更名为《圆明园入画》。修复手柄练习第 7 步打开游园册后无法继续的问题，新增左右手键位提示和按键练习，调整徒手捏合时的虎口、握桨姿势与船舱细节。
+  review_notes: |-
+    原生 C++，使用 PICO OpenXR Native SDK 3.0.0，适配 PICO 4 Ultra。无需联网或注册。请安装签名 APK，戴好头显正视前方，扣扳机选择练习或入园。左摇杆移动，按下左摇杆打开游园册，右 B 或左 Y 返回。选择乘船后，左右握把取桨，向后划动。徒手操作需先在系统开启手势追踪。画面由同一原生引擎在 Mac 离屏渲染。
+build:
+  repo_url: https://github.com/zaizhi-1112/yuanmingyuan-ruhua
+  repo_visibility: private
+  tech_stack: "OpenXR C++"
+  ai_tool: Codex CLI
+  ai_model: GPT-6
+  features: [hand_tracking, controller_support]
+  teammates: []
