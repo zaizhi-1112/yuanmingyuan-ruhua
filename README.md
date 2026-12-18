@@ -6,9 +6,32 @@
 
 于是我做了《圆明园入画》。
 
-[下载 PICO 4 Ultra 安装包](https://github.com/zaizhi-1112/yuanmingyuan-ruhua-download/releases/download/v1.1.1/yuanmingyuan-ruhua-1.1.1.apk)　·　[安装与操作说明](https://github.com/zaizhi-1112/yuanmingyuan-ruhua-download#readme)　·　[查看源码构建说明](#复核源码)
+[下载 PICO 4 Ultra 安装包 · 1.1.1](https://github.com/zaizhi-1112/yuanmingyuan-ruhua/releases/download/v1.1.1/yuanmingyuan-ruhua-1.1.1.apk)　·　[安装步骤](#安装到-pico-4-ultra)　·　[进园怎么玩](#进园怎么玩)　·　[全部版本](https://github.com/zaizhi-1112/yuanmingyuan-ruhua/releases)
 
 ![圆明园入画，万方安和的木桥](media/poster.jpg)
+
+## 安装到 PICO 4 Ultra
+
+1. 在电脑上[下载圆明园入画 1.1.1 的 APK](https://github.com/zaizhi-1112/yuanmingyuan-ruhua/releases/download/v1.1.1/yuanmingyuan-ruhua-1.1.1.apk)。只下载这个文件即可。GitHub 自动生成的 Source code 压缩包供开发者使用。
+2. 用数据线连接头显，通过 PICO 开发者中心安装 APK。如果装过同签名的旧版，请选覆盖更新，保留游印和偏好。
+3. 在头显的「资源库」中找「圆明园入画」。部分系统会列在「未知来源」。装好后即可拔线离线游园。
+
+<details>
+<summary>用 ADB 更新和核对文件</summary>
+
+确认电脑只连接了自己的 PICO 4 Ultra，头显已允许 USB 调试。在下载目录运行以下命令。
+
+```sh
+adb -d install -r yuanmingyuan-ruhua-1.1.1.apk
+```
+
+若安装程序提示签名冲突，请先核对原版来源并保留存档。卸载会清除本地进度。
+
+1.1.1 · 构建 4 · Android arm64-v8a · 605,508,256 字节
+
+SHA-256 为 `2692cfa6aa23b36ef9e8f7d5008cac1a02e422bbd826b519c5812205dd220e18`。
+
+</details>
 
 ## 第一次做 VR，头显还是借的
 
@@ -27,6 +50,8 @@
 ## 如果你也进了园子
 
 这座园子以 1786 年为背景，是一次对历史空间的艺术复原。圆明园、长春园、绮春园一共有 72 处景点，可以离线慢慢逛。
+
+到了万方安和，打开「游园册 → 诸景图册 → 古画」，选中《万方安和》，点「挂在身旁」。游园册里收了《圆明园四十景图》中的 7 幅画和全套 20 幅西洋楼铜版画。站在桥上，抬头看看屋顶，再低头看看画里的屋顶。
 
 我推荐先从万方安和的桥上走过去，沿着水廊找条船。等到了海晏堂，把时辰拨到正午，看看十二兽首一起喷水。先别走，再把时间拨到夜里，看看谁提着灯从水池边经过。
 
