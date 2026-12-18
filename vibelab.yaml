@@ -1,4 +1,5 @@
 app:
+  id: "7720602160097951795"
   name: 圆明园入画
   slogan: 走进 1786 年的圆明园，亲手划一回船，看一场十二兽首的午时水戏。
   description: |-
@@ -11,7 +12,7 @@ app:
     为 PICO 4 Ultra 设计，支持手柄与手势。安装后可离线游览。园景是对历史空间的艺术复原。
 
     [下载 1.1.1 安装包并查看安装说明](https://github.com/zaizhi-1112/yuanmingyuan-ruhua-download/releases/tag/v1.1.1)
-  tags: [vibelab_server_vibe_app_tag_education]
+  tags: [ vibelab_server_vibe_app_tag_education ]
   category: application
   icon: media/icon.jpg
   landscape: media/poster.jpg
@@ -37,5 +38,5 @@ build:
   tech_stack: "OpenXR C++"
   ai_tool: Codex CLI
   ai_model: GPT-6
-  features: [hand_tracking, controller_support]
+  features: [ hand_tracking, controller_support ]
   teammates: []
